@@ -1,0 +1,17 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Check, PackageCheck } from 'lucide-react'
+import { products, formatPrice } from '../data/products'
+import { useShop } from '../hooks/useShop'
+import { FormField } from '../components/common/FormField'
+import { PageIntro } from '../components/common/PageIntro'
+import { EmptyState } from '../components/common/EmptyState'
+
+export function CheckoutPage() {
+  const { cart, clearCart } = useShop()
+  const [complete, setComplete] = useState(false)
+  const subtotal = cart.reduce((sum, item) => sum + (products.find((p) => p.id === item.id)?.price || 0) * item.quantity, 0)
+  if (complete) return <div className="checkout-success"><div><Check /></div><span className="small-label">DEMO CHECKOUT COMPLETE</span><h1>That felt easy.</h1><p>Your frontend demo order is complete. No payment was collected and no order was created.</p><Link to="/shop" className="button button-dark">Back to the collection <ArrowRight size={15} /></Link></div>
+  if (!cart.length) return <><PageIntro eyebrow="CHECKOUT" title={<>Almost<br /><em>there.</em></>} copy="There is nothing in your bag yet." /><div className="checkout-empty"><EmptyState icon={<PackageCheck />} title="Your bag is empty." copy="Choose a piece to start a demo checkout." action={<Link className="button button-dark" to="/shop">Browse pieces <ArrowRight size={15} /></Link>} /></div></>
+  return <><PageIntro eyebrow="CHECKOUT · FRONTEND DEMO" title={<>A few more<br /><em>details.</em></>} copy="Complete the form to see the demo checkout confirmation." /><section className="checkout-layout"><form className="checkout-form" onSubmit={(e) => { e.preventDefault(); setComplete(true); clearCart() }}><div className="checkout-block"><h2>Where should it go?</h2><div className="form-row"><FormField label="First name" placeholder="First name" required /><FormField label="Last name" placeholder="Last name" required /></div><FormField label="Email address" placeholder="you@example.com" type="email" required /><FormField label="Street address" placeholder="Address" required /><div className="form-row"><FormField label="City" placeholder="City" required /><FormField label="Postal code" placeholder="Postal code" required /></div></div><div className="checkout-block"><h2>Payment details</h2><p>This is a demo form. Do not enter real payment details.</p><FormField label="Card number (sample only)" placeholder="4242 4242 4242 4242" inputMode="numeric" required /><div className="form-row"><FormField label="Expiry date" placeholder="MM / YY" required /><FormField label="Security code" placeholder="CVC" inputMode="numeric" required /></div></div><label className="demo-consent"><input type="checkbox" required /> <span>I understand this is a frontend demo, and no payment or order will be processed.</span></label><button className="button button-dark checkout-submit">Place demo order · {formatPrice(subtotal)} <ArrowRight size={15} /></button></form><aside className="checkout-summary"><h2>Your pieces</h2>{cart.map((item) => { const product = products.find((p) => p.id === item.id); return product ? <div className="checkout-item" key={item.id}><img src={product.image} alt="" /><span>{product.name} <small>Qty {item.quantity}</small></span><strong>{formatPrice(product.price * item.quantity)}</strong></div> : null })}<div className="checkout-total"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div><p>Payment form is illustrative only. Do not enter actual card data.</p></aside></section></>
+}

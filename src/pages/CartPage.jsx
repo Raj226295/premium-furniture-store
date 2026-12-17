@@ -1,0 +1,13 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight, Minus, PackageCheck, Plus } from 'lucide-react'
+import { products, formatPrice } from '../data/products'
+import { useShop } from '../hooks/useShop'
+import { PageIntro } from '../components/common/PageIntro'
+import { EmptyState } from '../components/common/EmptyState'
+
+export function CartPage() {
+  const { cart, updateQuantity, removeFromCart } = useShop()
+  const lines = cart.map((line) => ({ ...line, product: products.find((p) => p.id === line.id) })).filter((line) => line.product)
+  const subtotal = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
+  return <><PageIntro eyebrow="YOUR BAG" title={<>The good things<br /><em>you found.</em></>} copy="Take another look at what caught your eye." /><section className="cart-layout">{lines.length ? <><div className="cart-lines"><div className="cart-head"><span>PIECE</span><span>PRICE</span><span>QUANTITY</span><span>TOTAL</span></div>{lines.map(({ product, quantity }) => <div className="cart-line" key={product.id}><img src={product.image} alt={product.name} /><div className="cart-product"><Link to={`/product/${product.id}`}>{product.name}</Link><span>{product.category}</span><button onClick={() => removeFromCart(product.id)}>Remove</button></div><span className="cart-unit">{formatPrice(product.price)}</span><div className="quantity-control"><button onClick={() => updateQuantity(product.id, quantity - 1)} aria-label={`Decrease ${product.name} quantity`}><Minus size={13} /></button><span>{quantity}</span><button onClick={() => updateQuantity(product.id, quantity + 1)} aria-label={`Increase ${product.name} quantity`}><Plus size={13} /></button></div><strong>{formatPrice(product.price * quantity)}</strong></div>)}<Link className="continue-link" to="/shop"><ArrowRight className="back-arrow" size={14} /> Continue browsing</Link></div><aside className="cart-summary"><span className="small-label">THE SUMMARY</span><h2>Just about ready.</h2><div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div><div><span>Delivery</span><span>Demo estimate</span></div><p>Taxes and delivery details would be confirmed at checkout.</p><Link to="/checkout" className="button button-dark">Continue to checkout <ArrowRight size={15} /></Link><span className="demo-caption">No payment will be collected.</span></aside></> : <EmptyState icon={<ShoppingCartIcon />} title="Your bag is taking a little break." copy="When you find something you love, it will be waiting here." action={<Link className="button button-dark" to="/shop">Find something lovely <ArrowRight size={15} /></Link>} />}</section></> }
+function ShoppingCartIcon() { return <div className="empty-icon"><PackageCheck /></div> }
