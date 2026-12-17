@@ -1,14 +1,58 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Plus } from 'lucide-react'
-import { PageIntro } from '../components/common/PageIntro'
+import { ArrowRight, Check, Mail, MapPin, Phone } from 'lucide-react'
+import { FormField } from '../components/common/FormField'
 
-const faqs = [
-  ['Are the products available to buy?', 'No. Hearth & Form is a fictional storefront for a frontend demo. Product information and prices are illustrative.'],
-  ['How does delivery work?', 'The delivery information shown is demo copy only. No products are shipped and no fulfillment service is connected.'],
-  ['Can I change or cancel an order?', 'Checkout is a frontend flow only. It does not create an order, charge a payment method, or connect to a store.'],
-  ['How do I return an item?', 'The return details are illustrative. This demo does not accept real returns.'],
-  ['Will my cart or wishlist be saved?', 'Yes, your demo cart and wishlist are stored in this browser using localStorage.'],
-  ['How can I contact the team?', 'Use the contact form to see the demo confirmation state. It does not send a message to a real team.'],
-]
-export function HelpPage() { const [open, setOpen] = useState(0); return <><PageIntro eyebrow="A FEW USEFUL ANSWERS" title={<>Good to<br /><em>know.</em></>} copy="A little help for finding your way around this demo shop." /><section className="faq-section"><div className="faq-aside"><span className="small-label">QUESTIONS, ANSWERED</span><h2>Still wondering<br /><em>about something?</em></h2><p>Take a look through the notes here, or leave us a demo message.</p><Link className="text-link" to="/contact">Get in touch <ArrowRight size={14} /></Link></div><div className="faq-list">{faqs.map(([q, a], i) => <div className={`faq-item ${open === i ? 'is-open' : ''}`} key={q}><button aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}><span>{q}</span><Plus size={17} /></button>{open === i && <p>{a}</p>}</div>)}</div></section></> }
+const showroomAddress = '85 P, Barauni - Purnea Hwy, Maranga, Purnia, Bihar 854303'
+const mapUrl = `https://maps.google.com/maps?q=${encodeURIComponent(showroomAddress)}&z=14&output=embed`
+
+export function HelpPage() {
+  const [sent, setSent] = useState(false)
+
+  return <div className="support-page">
+    <section className="support-contact-intro">
+      <div className="support-section-heading">
+        <span>LET'S CONNECT</span>
+        <h1>GET IN TOUCH</h1>
+        <i aria-hidden="true" />
+      </div>
+      <div className="support-contact-cards">
+        <a className="support-contact-card" href="tel:9934622433">
+          <span className="support-contact-icon"><Phone size={28} /></span>
+          <h2>PHONE NUMBER</h2>
+          <p>9934622433</p>
+          <small>Mon - Sat: 9AM to 6PM</small>
+        </a>
+        <a className="support-contact-card" href="mailto:vardhansingh38@gmail.com">
+          <span className="support-contact-icon"><Mail size={28} /></span>
+          <h2>EMAIL</h2>
+          <p>vardhansingh38@gmail.com</p>
+          <small>We reply within 24hrs</small>
+        </a>
+        <a className="support-contact-card" href={`https://maps.google.com/?q=${encodeURIComponent(showroomAddress)}`} target="_blank" rel="noreferrer">
+          <span className="support-contact-icon"><MapPin size={28} /></span>
+          <h2>ADDRESS</h2>
+          <p>85 P, Barauni - Purnea Hwy</p>
+          <small>Maranga, Purnia, Bihar 854303</small>
+        </a>
+      </div>
+    </section>
+
+    <section className="support-message-section">
+      <div className="support-section-heading">
+        <span>MESSAGE US</span>
+        <h2>GET IN TOUCH</h2>
+        <i aria-hidden="true" />
+      </div>
+      {sent ? <div className="support-form-success"><span><Check size={24} /></span><h3>Thanks for reaching out.</h3><p>Your message has been received in this demo.</p><button className="support-send-button" onClick={() => setSent(false)}>Send another message <ArrowRight size={16} /></button></div> : <form className="support-form" onSubmit={(event) => { event.preventDefault(); setSent(true) }}>
+        <div className="support-form-name-row"><FormField label="First Name" placeholder="First Name" required /><FormField label="Last Name" placeholder="Last Name" required /></div>
+        <FormField label="Email" placeholder="Your Email" type="email" required />
+        <FormField label="Message" placeholder="Write your message here..." as="textarea" required />
+        <button className="support-send-button" type="submit">Send Message <ArrowRight size={16} /></button>
+      </form>}
+    </section>
+
+    <section className="support-map-section" aria-label="Find our location">
+      <iframe title="Map showing the Purnia showroom location" src={mapUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+    </section>
+  </div>
+}
