@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
+import { ArrowRight, Award, Heart, Mail, MapPin, Menu, Phone, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react'
 import { useShop } from '../../hooks/useShop'
 import brandLogo from '../../assets/hearth-form-logo.png'
+import footerSkyline from '../../assets/footer-india-skyline.png'
 
 const navItems = [['Home', '/'], ['Collections', '/shop'], ['Our Story', '/about'], ['Support', '/help']]
 
@@ -24,11 +25,30 @@ export function StoreLayout() {
     </header>
     <main><Outlet /></main>
     <footer className="site-footer">
-      <div className="footer-top"><div className="footer-brand"><Link className="brand-logo-link" to="/" aria-label="Hearth & Form home"><img className="brand-logo" src={brandLogo} alt="Hearth & Form" /></Link><p>Pieces for the way you really live.<br />Considered design, made to stay.</p></div>
-        <div className="footer-column"><h3>Explore</h3><Link to="/shop">Shop all</Link><Link to="/about">Our story</Link><Link to="/help">Frequently asked</Link></div>
-        <div className="footer-column"><h3>Here to help</h3><Link to="/contact">Contact us</Link><Link to="/track-order">Track an order</Link><Link to="/login">Your account</Link></div>
-        <div className="footer-note"><span className="small-label">A NOTE ABOUT THIS STORE</span><p>Hearth & Form is a fictional storefront created for a frontend demonstration. Products, reviews, promotions and delivery details are illustrative.</p></div>
-      </div><div className="footer-bottom"><span>© 2026 Hearth & Form · Demo store</span><span>Made for living well, every day.</span><Link to="/shop">Shop the collection <ArrowRight size={13} /></Link></div>
+      <div className="footer-top">
+        <div className="footer-brand"><Link className="brand-logo-link" to="/" aria-label="Hearth & Form home"><img className="brand-logo" src={brandLogo} alt="Hearth & Form" /></Link><p>Thoughtful furniture and home décor, made for the way you live.</p><div className="footer-socials" role="group" aria-label="Social media"><span className="footer-social-icon" aria-label="WhatsApp"><WhatsAppIcon /></span><span className="footer-social-icon" aria-label="Instagram"><InstagramIcon /></span><span className="footer-social-icon" aria-label="Facebook"><FacebookIcon /></span></div></div>
+        <div className="footer-column"><h3>Quick Links</h3><Link to="/">Home</Link><Link to="/about">Our Story</Link><Link to="/shop">Collections</Link><Link to="/contact">Contact Us</Link></div>
+        <div className="footer-column"><h3>Help &amp; Support</h3><Link to="/help">Shipping &amp; Delivery</Link><Link to="/help">Returns &amp; Exchanges</Link><Link to="/help">Frequently Asked Questions</Link><Link to="/track-order">Track an Order</Link></div>
+        <div className="footer-note footer-contact-panel"><h3>CONTACT US</h3><span className="footer-note-rule" /><div className="footer-contact-list">
+          <div className="footer-contact-item"><span className="footer-contact-icon"><Phone size={19} /></span><div><a href="tel:+919031685801">+91 90316 85801</a><small>Mon - Sat: 9AM to 6PM</small></div></div>
+          <div className="footer-contact-item"><span className="footer-contact-icon"><Mail size={19} /></span><div><a href="mailto:ayushkurselapvt@gmail.com">ayushkurselapvt@gmail.com</a><small>We reply within 24hrs</small></div></div>
+          <div className="footer-contact-item"><span className="footer-contact-icon"><MapPin size={19} /></span><div><a href="https://maps.google.com/?q=85+P+Barauni+Purnea+Hwy+Maranga+Purnia+Bihar+854303" target="_blank" rel="noreferrer">85 P, Barauni - Purnea Hwy</a><small>Maranga, Purnia, Maranga, Bihar 854303</small></div></div>
+        </div></div>
+      </div>
+      <div className="footer-assurances"><span className="footer-copyright"><span>© 2026 Sajawat Niketan. All Rights Reserved.</span><span>Powered by <a href="https://pkbusinesssolution.in/" target="_blank" rel="noreferrer">P.K Business Solution</a></span></span><Link to="/help"><ShieldCheck /><span>Secure demo checkout</span></Link><Link to="/help"><Truck /><span>Delivery information</span></Link><Link to="/help"><Award /><span>Returns &amp; support</span></Link></div>
+      <div className="footer-skyline" aria-hidden="true"><img src={footerSkyline} alt="" /></div>
     </footer>
   </>
+}
+
+function WhatsAppIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.2L4 20l1.1-4A8.2 8.2 0 1 1 20.2 11.8Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M9 8.3c.2-.4.4-.4.7-.4h.5c.2 0 .4 0 .5.4l.8 1.8c.1.3.1.5-.1.7l-.6.7c-.2.2-.2.4 0 .7.5.8 1.2 1.5 2 2 .3.2.5.2.7 0l.8-.9c.2-.2.4-.3.7-.2l1.8.9c.3.1.4.3.4.5 0 .4-.2 1.1-.6 1.5-.5.5-1.2.8-2 .7-1.1-.1-2.5-.8-3.9-2-1.7-1.5-2.7-3.3-2.8-4.4-.1-.7.2-1.4.6-1.9.2-.2.4-.3.5-.4Z" fill="currentColor" /></svg>
+}
+
+function InstagramIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" stroke="currentColor" strokeWidth="1.8" /><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" /><circle cx="17.6" cy="6.6" r="1" fill="currentColor" /></svg>
+}
+
+function FacebookIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.2 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H8v3h2.8v8h3.4Z" fill="currentColor" /></svg>
 }
