@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Heart, Layers3, LockKeyhole, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart, Truck, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Heart, Layers3, LockKeyhole, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart, Truck, Upload, X } from 'lucide-react'
 import { products, formatPrice } from '../data/products'
 import { useShop } from '../hooks/useShop'
 import { ProductCard } from '../components/product/ProductCard'
@@ -15,7 +15,7 @@ const finishes = [
   { name: 'Ochre', color: '#c88b28' },
 ]
 
-const productTabs = ['Details', 'Specifications', 'Dimensions', 'Care & Maintenance', 'Reviews & Ratings', 'FAQs']
+const productTabs = ['Details', 'Dimensions']
 
 export function ProductPage() {
   const { id } = useParams()
@@ -62,7 +62,7 @@ export function ProductPage() {
 
   if (!product) return <NotFoundPage />
 
-  const related = products.filter((item) => item.id !== id)
+  const related = products.filter((item) => item.id !== id && item.category === product.category)
   const selectedVariant = product.variants?.find((variant) => variant.id === style)
   const selectedPrice = selectedVariant?.price ?? product.price
   const selectedOldPrice = selectedVariant?.oldPrice
@@ -107,7 +107,7 @@ export function ProductPage() {
       <div className="detail-copy product-detail-copy">
         <div className="detail-badges"><span><Check size={11}/> Made to order</span></div>
         <div className="product-title-row"><h1>{product.name}</h1><button type="button" className="product-share-button" onClick={shareProduct} aria-label={`Share ${product.name}`} title="Share product"><Share2 size={17}/></button></div>
-        <div className="detail-rating"><span aria-label={`${product.rating} out of 5 stars`}>★★★★★</span><strong>{product.rating}</strong><button type="button" onClick={() => { setActiveTab('Reviews & Ratings'); document.querySelector('.product-information')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>View rating details</button></div>
+        <div className="detail-rating"><span aria-label={`${product.rating} out of 5 stars`}>★★★★★</span><strong>{product.rating}</strong><button type="button" onClick={() => document.querySelector('.product-review-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>View rating details</button></div>
         <p className="detail-description product-lead">{product.detail}</p>
 
         <div className="product-price-row"><strong key={selectedPrice}>{formatPrice(selectedPrice)}</strong>{selectedOldPrice && <><del>{formatPrice(selectedOldPrice)}</del><span className="discount-badge">{salePercent}% OFF</span></>}</div>
@@ -122,27 +122,99 @@ export function ProductPage() {
 
         <div className="product-purchase-actions"><button type="button" className={`button button-dark detail-add ${added ? 'is-added' : ''}`} onClick={addProduct}><ShoppingCart size={17}/>{added ? 'Added to bag' : 'Add to bag'}<ArrowRight size={16}/></button><button type="button" className="button button-outline product-buy-button" onClick={buyNow}>Buy now</button></div>
         <div className="detail-perks product-service-strip"><p><Truck size={18}/><span><strong>Free delivery</strong><small>Check area availability</small></span></p><p><PackageCheck size={18}/><span><strong>Easy returns</strong><small>Simple return support</small></span></p><p><LockKeyhole size={18}/><span><strong>Secure payment</strong><small>Protected checkout</small></span></p><p><ShieldCheck size={18}/><span><strong>1 year warranty</strong><small>On frame and structure</small></span></p></div>
+        <section className="product-information" aria-label="Product information">
+          <div className="product-tab-list" role="tablist" aria-label="Product information sections">{productTabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{tab}{tab === 'Reviews & Ratings' && <span> ({product.rating})</span>}</button>)}</div>
+          <ProductTabContent tab={activeTab} product={product} />
+        </section>
       </div>
     </section>
 
-    <section className="product-information" aria-label="Product information">
-      <div className="product-tab-list" role="tablist" aria-label="Product information sections">{productTabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{tab}{tab === 'Reviews & Ratings' && <span> ({product.rating})</span>}</button>)}</div>
-      <ProductTabContent tab={activeTab} product={product} />
-    </section>
+    <ProductReviews key={product.id} product={product}/>
 
-    <section className="product-reviews-summary"><div><span className="small-label">RATING</span><h2>{product.rating}<span> ★</span></h2><p>Illustrative rating from the current product catalogue.</p></div><div className="reviews-empty-state"><strong>Written customer reviews are not available yet.</strong><p>We’ll show verified feedback here when it has been added to the product listing.</p></div></section>
-
-    <section className="content-section you-may-like product-recommendations"><div className="section-heading"><div><span className="small-label">CURATED FOR YOUR HOME</span><h2>You may also like</h2><p>Explore a few more pieces for your space.</p></div><Link className="text-link" to="/shop">View collection <ArrowRight size={14}/></Link></div><div className="product-grid">{related.slice(0, 4).map((item, index) => <ProductCard product={item} key={item.id} index={index}/>)}</div></section>
+    {related.length > 0 && <section className="content-section you-may-like product-recommendations"><div className="section-heading"><div><span className="small-label">CURATED FOR YOUR HOME</span><h2>{product.category === 'Living room' ? 'Complete your living room' : 'More from this collection'}</h2><p>Explore pieces selected from the same {product.category.toLowerCase()} collection.</p></div><Link className="text-link" to={`/shop?category=${encodeURIComponent(product.category)}`}>View collection <ArrowRight size={14}/></Link></div><div className="product-grid">{related.slice(0, 4).map((item, index) => <ProductCard product={item} key={item.id} index={index}/>)}</div></section>}
 
     {zoomOpen && <div className="product-image-modal" role="dialog" aria-modal="true" aria-label={`Large image of ${product.name}`} onClick={() => setZoomOpen(false)}><button className="modal-close" type="button" aria-label="Close image" onClick={() => setZoomOpen(false)}><X size={22}/></button>{gallery.length > 1 && <button className="modal-arrow modal-arrow-left" type="button" aria-label="Previous product image" onClick={(event) => { event.stopPropagation(); changeImage(-1) }}><ArrowLeft size={20}/></button>}<img key={gallery[activeImage]} src={gallery[activeImage]} alt={`${product.name}, image ${activeImage + 1}`} onClick={(event) => event.stopPropagation()}/>{gallery.length > 1 && <button className="modal-arrow modal-arrow-right" type="button" aria-label="Next product image" onClick={(event) => { event.stopPropagation(); changeImage(1) }}><ArrowRight size={20}/></button>}<span className="modal-counter">{String(activeImage + 1).padStart(2, '0')}/{String(gallery.length).padStart(2, '0')}</span></div>}
     {fabricModalOpen && <div className="fabric-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFabricModalOpen(false) }}><section className="fabric-details-modal" role="dialog" aria-modal="true" aria-labelledby="fabric-modal-title"><button className="fabric-modal-close" type="button" aria-label="Close fabric details" onClick={() => setFabricModalOpen(false)}><X size={19}/></button><span className="fabric-modal-icon"><Layers3 size={20}/></span><span className="small-label">MATERIAL &amp; FINISH</span><h2 id="fabric-modal-title">Fabric details</h2><p className="fabric-modal-intro">A closer look at the selected upholstery and available colour finishes.</p><div className="fabric-selected-card">{product.finishImages?.[finish.name] ? <img src={product.finishImages[finish.name]} alt={`${product.name} in ${finish.name}`}/> : <span className="fabric-finish-swatch" style={{ '--swatch': finish.color }} aria-hidden="true"/>}<div><span>SELECTED FINISH</span><strong>{finish.name}</strong><small>Linen upholstery</small></div></div><dl className="fabric-modal-specs"><div><dt>Fabric</dt><dd>Linen upholstery</dd></div><div><dt>Selected colour</dt><dd>{finish.name}</dd></div><div><dt>Available colour options</dt><dd>{product.finishOptions.join(', ')}</dd></div><div><dt>Care</dt><dd>Refer to the product care label for fabric-specific cleaning instructions.</dd></div><div><dt>Composition</dt><dd>For exact fibre composition, please contact our team.</dd></div></dl><Link className="fabric-contact-link" to="/contact" onClick={() => setFabricModalOpen(false)}>Ask us about this fabric <ArrowRight size={14}/></Link></section></div>}
   </div>
 }
+
+function ProductReviews({ product }) {
+  const storageKey = `sajawat-reviews-${product.id}`
+  const [reviews, setReviews] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem(storageKey) || '[]') } catch { return [] }
+  })
+  const [filter, setFilter] = useState('all')
+  const [sort, setSort] = useState('recent')
+  const [formOpen, setFormOpen] = useState(false)
+  const [discardConfirm, setDiscardConfirm] = useState(false)
+  const [step, setStep] = useState(0)
+  const [draft, setDraft] = useState({ name: '', email: '', rating: 0, title: '', body: '' })
+  const [photos, setPhotos] = useState([])
+  const [formError, setFormError] = useState('')
+  const photoUrls = useRef([])
+  useEffect(() => {
+    if (!formOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event) => { if (event.key === 'Escape') setDiscardConfirm(true) }
+    window.addEventListener('keydown', onKeyDown)
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKeyDown) }
+  }, [formOpen])
+  useEffect(() => () => photoUrls.current.forEach((url) => URL.revokeObjectURL(url)), [])
+  const average = reviews.length ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length : 0
+  const visibleReviews = reviews.filter((review) => filter === 'all' || review.rating === Number(filter)).sort((a, b) => sort === 'recent' ? b.createdAt - a.createdAt : sort === 'highest' ? b.rating - a.rating : a.rating - b.rating)
+  const setDraftField = (field, value) => { setDraft((current) => ({ ...current, [field]: value })); setFormError('') }
+  const continueReview = () => {
+    if (step === 0 && !draft.rating) return setFormError('Please choose a star rating to continue.')
+    if (step === 1 && (draft.body.trim().length < 10 || !draft.title.trim())) return setFormError('Add a review title and at least 10 characters about your experience.')
+    if (step === 2 && (!draft.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email))) return setFormError('Enter your display name and a valid email address.')
+    setFormError('')
+    setStep((current) => Math.min(3, current + 1))
+  }
+  const acceptPhotos = (fileList) => {
+    const nextFiles = Array.from(fileList)
+    if (nextFiles.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) return setFormError('Please choose JPEG, PNG, or WebP images.')
+    if (nextFiles.some((file) => file.size > 5 * 1024 * 1024)) return setFormError('Each photo must be 5 MB or smaller.')
+    if (photos.length + nextFiles.length > 5) return setFormError('You can add up to 5 photos.')
+    const added = nextFiles.map((file) => { const preview = URL.createObjectURL(file); photoUrls.current.push(preview); return { file, preview } })
+    setPhotos((current) => [...current, ...added])
+    setFormError('')
+  }
+  const submitReview = () => {
+    const nextReviews = [{ name: draft.name.trim(), email: draft.email.trim(), rating: Number(draft.rating), title: draft.title.trim(), body: draft.body.trim(), createdAt: Date.now() }, ...reviews]
+    setReviews(nextReviews)
+    try { window.localStorage.setItem(storageKey, JSON.stringify(nextReviews)) } catch { /* Keep the submitted review visible for this visit. */ }
+    photos.forEach(({ preview }) => URL.revokeObjectURL(preview))
+    photoUrls.current = []
+    setPhotos([])
+    setDraft({ name: '', email: '', rating: 0, title: '', body: '' })
+    setStep(0)
+    setFormOpen(false)
+  }
+  const openReview = () => { setStep(0); setFormError(''); setFormOpen(true) }
+  const requestCloseReview = () => setDiscardConfirm(true)
+  const discardReview = () => { photos.forEach(({ preview }) => URL.revokeObjectURL(preview)); photoUrls.current = []; setFormOpen(false); setDiscardConfirm(false); setStep(0); setFormError(''); setPhotos([]); setDraft({ name: '', email: '', rating: 0, title: '', body: '' }) }
+  const removePhoto = (index) => { const [removed] = photos.slice(index, index + 1); if (removed) { URL.revokeObjectURL(removed.preview); photoUrls.current = photoUrls.current.filter((url) => url !== removed.preview) }; setPhotos((current) => current.filter((_, itemIndex) => itemIndex !== index)) }
+  return <section className="product-review-section" aria-labelledby="product-reviews-title">
+    <div className="product-review-overview">
+      <div className="product-review-score"><span className="small-label">CUSTOMER FEEDBACK</span><h2 id="product-reviews-title">Product Reviews</h2><strong>{average.toFixed(1)}</strong><span className="product-review-stars" aria-label={`${average.toFixed(1)} out of 5 stars`}>{'★★★★★'.split('').map((star, index) => <i key={index} className={index < Math.round(average) ? 'is-filled' : ''}>{star}</i>)}</span><p>Based on {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</p></div>
+      <div className="product-rating-breakdown" aria-label="Review rating breakdown">{[5, 4, 3, 2, 1].map((rating) => { const count = reviews.filter((review) => review.rating === rating).length; const percentage = reviews.length ? Math.round((count / reviews.length) * 100) : 0; return <div className="product-rating-row" key={rating}><span>{rating} <i>★</i></span><span className="product-rating-track"><i style={{ width: `${percentage}%` }}/></span><span>{percentage}%</span></div> })}</div>
+      <button className="product-write-review" type="button" onClick={openReview}>Write a Review</button>
+    </div>
+    {formOpen && <div className="review-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) requestCloseReview() }}><section className="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title"><div className="review-modal-top"><div className="review-modal-progress" aria-label={`Step ${step + 1} of 4`}>{[0, 1, 2, 3].map((item) => <i key={item} className={item <= step ? 'is-active' : ''}/>)}</div><button className="review-modal-close" type="button" aria-label="Close review form" onClick={requestCloseReview}><X size={22}/></button></div>
+      {step === 0 && <div className="review-modal-step review-rating-step"><h2 id="review-modal-title">How would you rate this product?</h2><p>We’d love to hear how this piece fits into your home.</p><div className="review-product-preview"><img src={product.image} alt=""/><strong>{product.name}</strong></div><div className="review-star-picker" role="radiogroup" aria-label="Choose a rating">{[1, 2, 3, 4, 5].map((rating) => <button type="button" key={rating} role="radio" aria-checked={draft.rating === rating} aria-label={`${rating} ${rating === 1 ? 'star' : 'stars'}`} className={draft.rating >= rating ? 'is-selected' : ''} onClick={() => setDraftField('rating', rating)}>★</button>)}</div><div className="review-rating-hints"><span>Not great</span><span>Excellent</span></div></div>}
+      {step === 1 && <div className="review-modal-step review-writing-step"><h2 id="review-modal-title">Tell us about {product.name}</h2><div className="review-star-picker compact" role="radiogroup" aria-label="Your rating">{[1, 2, 3, 4, 5].map((rating) => <button type="button" key={rating} role="radio" aria-checked={draft.rating === rating} aria-label={`${rating} stars`} className={draft.rating >= rating ? 'is-selected' : ''} onClick={() => setDraftField('rating', rating)}>★</button>)}</div><label>Review content <span>(Required)</span><textarea autoFocus maxLength={2000} rows={5} value={draft.body} onChange={(event) => setDraftField('body', event.target.value)} placeholder="Share what you liked, how it feels, or how it works in your space…"/><small className="review-character-count">{draft.body.length}/2000</small></label><label>Review title <span>(Required)</span><input maxLength={100} value={draft.title} onChange={(event) => setDraftField('title', event.target.value)} placeholder="Give your review a title"/></label><p className="review-privacy-note">Please keep your feedback kind and relevant to the product.</p></div>}
+      {step === 2 && <div className="review-modal-step review-about-step"><h2 id="review-modal-title">About you</h2><label>Email address <span>(Required)</span><input autoFocus type="email" autoComplete="email" value={draft.email} onChange={(event) => setDraftField('email', event.target.value)} placeholder="Your email address"/></label><label>Display name <span>(Required)</span><input autoComplete="name" maxLength={60} value={draft.name} onChange={(event) => setDraftField('name', event.target.value)} placeholder="Name shown with your review"/></label></div>}
+      {step === 3 && <div className="review-modal-step review-photo-step"><h2 id="review-modal-title">Share a picture</h2><label className="review-upload-zone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); acceptPhotos(event.dataTransfer.files) }}><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { acceptPhotos(event.target.files); event.target.value = '' }}/><Upload size={34}/><strong>Choose photos or drag and drop</strong><span>Up to 5 JPEG, PNG or WebP photos · 5 MB each</span></label>{photos.length > 0 && <div className="review-photo-previews">{photos.map((photo, index) => <div key={photo.preview}><img src={photo.preview} alt={`Review upload ${index + 1}`}/><button type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => removePhoto(index)}><X size={15}/></button></div>)}</div>}</div>}
+      {formError && <p className="review-form-error" role="alert">{formError}</p>}<footer className="review-modal-actions">{step > 0 ? <button type="button" className="review-back-button" onClick={() => { setFormError(''); setStep((current) => current - 1) }}><ArrowLeft size={17}/> Back</button> : <span/>}{step < 3 ? <button type="button" className="review-next-button" onClick={continueReview}>Next <ArrowRight size={17}/></button> : <button type="button" className="review-next-button" onClick={submitReview}>Submit Review <Check size={17}/></button>}</footer>
+      {discardConfirm && <div className="review-discard-backdrop"><section className="review-discard-dialog" role="alertdialog" aria-modal="true" aria-labelledby="review-discard-title" aria-describedby="review-discard-description"><h3 id="review-discard-title">Discard your review?</h3><p id="review-discard-description">Your entered review information will be lost.</p><div><button type="button" className="review-keep-writing" onClick={() => setDiscardConfirm(false)}>Keep Writing</button><button type="button" className="review-discard-button" onClick={discardReview}>Discard</button></div></section></div>}
+    </section></div>}
+    <div className="product-review-tools"><label>Filter reviews<select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All ratings</option>{[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} stars</option>)}</select></label><label>Sort reviews<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Most recent</option><option value="highest">Highest rated</option><option value="lowest">Lowest rated</option></select></label></div>
+    {visibleReviews.length ? <div className="product-review-list">{visibleReviews.map((review, index) => <article className="product-review-card" key={`${review.createdAt}-${index}`}><div className="product-review-card-head"><span className="product-review-avatar">{review.name.trim().slice(0, 1).toUpperCase()}</span><div><strong>{review.name}</strong><small>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(review.createdAt))}</small></div><span className="product-review-card-stars">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span></div><h3>{review.title}</h3><p>{review.body}</p></article>)}</div> : <div className="product-reviews-empty"><span className="product-review-stars">☆☆☆☆☆</span><strong>{reviews.length ? 'No reviews match this filter.' : `No written reviews yet for ${product.name}.`}</strong><p>{reviews.length ? 'Choose another rating or view all reviews.' : 'Be the first to share your experience with this piece.'}</p></div>}
+  </section>
+}
+
 function ProductTabContent({ tab, product }) {
-  if (tab === 'Details') return <div className="product-tab-content product-details-panel"><div><h2>Product Details</h2><p>{product.detail} Thoughtfully proportioned and crafted for everyday living, with a tactile finish that brings warmth to your room.</p><ul><li><Check size={14}/> Comfortable, considered design</li><li><Check size={14}/> Carefully selected materials</li><li><Check size={14}/> Made for daily use</li><li><Check size={14}/> A versatile fit for your home</li></ul></div><div className="dimension-card"><span>Designed for everyday living</span><img src={product.image} alt={`${product.name}, product view`}/><small>Product appearance may vary slightly by finish.</small></div><div className="specification-card"><h3>Product Specifications</h3><dl><div><dt>Collection</dt><dd>{product.category}</dd></div>{product.variants?.length > 0 && <div><dt>Available sizes</dt><dd>{product.variants.map((variant) => variant.label).join(', ')}</dd></div>}{product.finishOptions?.length > 0 && <div><dt>Finish options</dt><dd>{product.finishOptions.length} colours</dd></div>}</dl></div></div>
-  if (tab === 'Specifications') return <div className="product-tab-content product-specs-panel"><h2>Specifications</h2><p>Product options for {product.name}.</p><dl><div><dt>Category</dt><dd>{product.category}</dd></div>{product.variants?.length > 0 && <div><dt>Available sizes</dt><dd>{product.variants.map((variant) => `${variant.label} (${formatPrice(variant.price)})`).join(', ')}</dd></div>}</dl></div>
-  if (tab === 'Dimensions') return <div className="product-tab-content product-specs-panel"><h2>Dimensions</h2><p>Dimensions vary by product configuration. Contact our team before ordering if you need a room-fit check.</p><Link to="/contact" className="text-link">Ask about dimensions <ArrowRight size={14}/></Link></div>
-  if (tab === 'Care & Maintenance') return <div className="product-tab-content product-specs-panel"><h2>Care &amp; Maintenance</h2><p>Use a soft dry cloth for regular dusting. Avoid harsh cleaners, excess moisture, and prolonged direct sunlight. For fabric upholstery, follow the care label and use a professional cleaner when needed.</p></div>
-  if (tab === 'Reviews & Ratings') return <div className="product-tab-content product-specs-panel"><h2>Reviews &amp; Ratings</h2><p>The catalogue includes an illustrative {product.rating} rating, but no written customer reviews are available for this product yet.</p></div>
-  return <div className="product-tab-content product-specs-panel"><h2>Frequently asked questions</h2><details><summary>How can I confirm the product will fit my room?<ChevronDown size={15}/></summary><p>Contact our team with your room measurements and we can help you check the fit before ordering.</p></details><details><summary>How do I care for the finish?<ChevronDown size={15}/></summary><p>Dust with a soft cloth and avoid abrasive or solvent-based cleaners.</p></details><details><summary>Can I ask about delivery before ordering?<ChevronDown size={15}/></summary><p>Yes. Please reach out through the contact page for delivery availability and timing.</p></details></div>
+  if (tab === 'Details') return <div className="product-tab-content product-details-panel"><div><h2>Product Details</h2><p>{product.detail} Thoughtfully proportioned and crafted for everyday living, with a tactile finish that brings warmth to your room.</p><ul><li><Check size={14}/> Comfortable, considered design</li><li><Check size={14}/> Carefully selected materials</li><li><Check size={14}/> Made for daily use</li><li><Check size={14}/> A versatile fit for your home</li></ul></div></div>
+  if (tab === 'Dimensions') return <div className="product-tab-content product-specs-panel"><h2>Dimensions</h2><p>Exact measurements depend on the selected product size. Contact our team for verified dimensions and a room-fit check before ordering.</p>{product.variants?.length > 0 && <dl>{product.variants.map((variant) => <div key={variant.id}><dt>{variant.label}</dt><dd>Size details available on request</dd></div>)}</dl>}<Link to="/contact" className="text-link">Ask us about dimensions <ArrowRight size={14}/></Link></div>
 }

@@ -5,7 +5,6 @@ import { useShop } from '../../hooks/useShop'
 import { categories } from '../../data/products'
 import { ButtonRipple } from '../common/ButtonRipple'
 import brandLogo from '../../assets/hearth-form-logo.png'
-import footerSkyline from '../../assets/footer-india-skyline.png'
 
 const navItems = [['Home', '/'], ['Collections', '/shop'], ['Our Story', '/about'], ['Support', '/help']]
 
@@ -54,7 +53,7 @@ export function StoreLayout() {
     <main><Outlet /></main>
     <footer className="site-footer">
       <div className="footer-top">
-        <div className="footer-brand"><Link className="brand-logo-link" to="/" aria-label="Hearth & Form home"><img className="brand-logo" src={brandLogo} alt="Hearth & Form" /></Link><p>Thoughtful furniture and home décor, made for the way you live.</p><div className="footer-socials" role="group" aria-label="Social media"><span className="footer-social-icon" aria-label="WhatsApp"><WhatsAppIcon /></span><span className="footer-social-icon" aria-label="Instagram"><InstagramIcon /></span><span className="footer-social-icon" aria-label="Facebook"><FacebookIcon /></span></div></div>
+        <div className="footer-brand"><Link className="brand-logo-link" to="/" aria-label="Sajawat Niketan home"><img className="brand-logo" src={brandLogo} alt="Sajawat Niketan" /></Link><div className="footer-brand-name"><strong>Sajawat Niketan</strong><span>Furniture &amp; Home Décor</span></div><p>Thoughtful furniture and home décor, made for the way you live.</p><div className="footer-socials" role="group" aria-label="Social media"><span className="footer-social-icon" aria-label="WhatsApp"><WhatsAppIcon /></span><span className="footer-social-icon" aria-label="Instagram"><InstagramIcon /></span><span className="footer-social-icon" aria-label="Facebook"><FacebookIcon /></span></div></div>
         <div className="footer-column"><h3>Quick Links</h3><Link to="/">Home</Link><Link to="/about">Our Story</Link><Link to="/shop">Collections</Link><Link to="/contact">Contact Us</Link></div>
         <div className="footer-column"><h3>Help &amp; Support</h3><Link to="/help">Shipping &amp; Delivery</Link><Link to="/help">Returns &amp; Exchanges</Link><Link to="/help">Frequently Asked Questions</Link><Link to="/track-order">Track an Order</Link></div>
         <div className="footer-note footer-contact-panel"><h3>CONTACT US</h3><span className="footer-note-rule" /><div className="footer-contact-list">
@@ -64,7 +63,6 @@ export function StoreLayout() {
         </div></div>
       </div>
       <div className="footer-assurances"><span className="footer-copyright"><span>© 2026 Sajawat Niketan. All Rights Reserved.</span><span>Powered by <a href="https://pkbusinesssolution.in/" target="_blank" rel="noreferrer">P.K Business Solution</a></span></span><Link to="/help"><ShieldCheck /><span>Secure demo checkout</span></Link><Link to="/help"><Truck /><span>Delivery information</span></Link><Link to="/help"><Award /><span>Returns &amp; support</span></Link></div>
-      <div className="footer-skyline" aria-hidden="true"><img src={footerSkyline} alt="" /></div>
     </footer>
   </>
 }
