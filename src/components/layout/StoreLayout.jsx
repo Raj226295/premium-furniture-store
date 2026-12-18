@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Award, ChevronDown, Heart, Mail, MapPin, Menu, Phone, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react'
 import { useShop } from '../../hooks/useShop'
 import { categories } from '../../data/products'
+import { ButtonRipple } from '../common/ButtonRipple'
 import brandLogo from '../../assets/hearth-form-logo.png'
 import footerSkyline from '../../assets/footer-india-skyline.png'
 
@@ -16,6 +17,9 @@ export function StoreLayout() {
   const { cartCount, wishlist } = useShop()
   const location = useLocation()
   const navigate = useNavigate()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [location.pathname])
   const openCollections = () => {
     window.clearTimeout(collectionCloseTimer.current)
     setCollectionsOpen(true)
@@ -33,6 +37,7 @@ export function StoreLayout() {
     setMenuOpen(false)
   }
   return <>
+    <ButtonRipple />
     <div className="announcement"><span>A softer way to live, made for real life.</span><Link to="/shop">Explore the collection <ArrowRight size={13} /></Link></div>
     <header className={`site-header ${location.pathname === '/' ? 'site-header-over-hero' : ''}`}>
       <Link className="brand-logo-link" to="/" aria-label="Hearth & Form home"><img className="brand-logo" src={brandLogo} alt="Hearth & Form" /></Link>

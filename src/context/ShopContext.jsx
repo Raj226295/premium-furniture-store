@@ -15,11 +15,16 @@ export function ShopProvider({ children }) {
     cart,
     wishlist,
     addToCart: (product, quantity = 1) => setCart((current) => {
-      const existing = current.find((item) => item.id === product.id)
-      return existing ? current.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + quantity } : item) : [...current, { id: product.id, quantity }]
+      const selectedStyle = product.selectedStyle || ''
+      const selectedFinish = product.selectedFinish || ''
+      const cartKey = `${product.id}::${selectedStyle}::${selectedFinish}`
+      const matchesLine = (item) => item.cartKey === cartKey || (!item.cartKey && !selectedStyle && !selectedFinish && item.id === product.id)
+      const existing = current.find(matchesLine)
+      const line = { id: product.id, cartKey, quantity, unitPrice: product.price, selectedStyle, selectedFinish }
+      return existing ? current.map((item) => matchesLine(item) ? { ...item, ...line, quantity: item.quantity + quantity } : item) : [...current, line]
     }),
-    updateQuantity: (id, quantity) => setCart((current) => quantity < 1 ? current.filter((item) => item.id !== id) : current.map((item) => item.id === id ? { ...item, quantity } : item)),
-    removeFromCart: (id) => setCart((current) => current.filter((item) => item.id !== id)),
+    updateQuantity: (cartKey, quantity) => setCart((current) => quantity < 1 ? current.filter((item) => (item.cartKey || item.id) !== cartKey) : current.map((item) => (item.cartKey || item.id) === cartKey ? { ...item, quantity } : item)),
+    removeFromCart: (cartKey) => setCart((current) => current.filter((item) => (item.cartKey || item.id) !== cartKey)),
     clearCart: () => setCart([]),
     toggleWishlist: (product) => setWishlist((current) => current.some((item) => item.id === product.id) ? current.filter((item) => item.id !== product.id) : [...current, { id: product.id }]),
     isWishlisted: (id) => wishlist.some((item) => item.id === id),
