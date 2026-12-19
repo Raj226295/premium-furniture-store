@@ -14,6 +14,7 @@ import { CheckoutPage } from './pages/CheckoutPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { OrdersPage } from './pages/OrdersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import './App.css'
 
@@ -32,6 +33,7 @@ export default function App() {
     <Route path="login" element={<LoginPage />} />
     <Route path="register" element={<RegisterPage />} />
     <Route path="profile" element={<ProfilePage />} />
+    <Route path="orders" element={<OrdersPage />} />
     <Route path="*" element={<NotFoundPage />} />
   </Route></Routes></BrowserRouter></ShopProvider>
 }

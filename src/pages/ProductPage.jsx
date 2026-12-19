@@ -201,7 +201,7 @@ function ProductReviews({ product }) {
   })
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('recent')
-  const [formOpen, setFormOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(() => new URLSearchParams(window.location.search).get('review') === '1')
   const [discardConfirm, setDiscardConfirm] = useState(false)
   const [step, setStep] = useState(0)
   const [draft, setDraft] = useState({ name: '', email: '', rating: 0, title: '', body: '' })

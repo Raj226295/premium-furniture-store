@@ -6,7 +6,7 @@ import { SavedAddressesDialog } from '../components/profile/SavedAddressesDialog
 import './ProfilePage.css'
 
 const shortcuts = [
-  { label: 'Orders', Icon: Package, to: '/track-order' },
+  { label: 'Orders', Icon: Package, to: '/orders' },
   { label: 'Shopping bag', Icon: ShoppingBag, to: '/cart' },
   { label: 'Saved', Icon: Heart, to: '/wishlist' },
 ]

@@ -1,0 +1,62 @@
+.orders-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(760px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(86dvh, 850px);
+  overflow-y: auto;
+  padding: 0;
+  border: 1px solid #dce3d8;
+  border-radius: 20px;
+  background: #faf9f4;
+  color: #29382e;
+  box-shadow: 0 24px 80px #172b2340;
+}
+.orders-dialog::backdrop { background: #18251db3; }
+.orders-dialog-inner { padding: clamp(18px, 3vw, 32px); }
+.orders-header, .orders-title, .orders-tools, .orders-card-main, .orders-card-footer, .orders-footer, .orders-detail-meta, .orders-total { display: flex; align-items: center; }
+.orders-header, .orders-card-footer, .orders-footer, .orders-total { justify-content: space-between; gap: 12px; }
+.orders-title { gap: 13px; }
+.orders-title-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: #e4ecdf; color: #30563c; }
+.orders-header h1 { font-size: clamp(25px, 4vw, 36px); line-height: 1.15; margin: 0; }
+.orders-header p, .orders-card-copy small, .orders-empty p, .orders-detail-meta { color: #657365; font-size: 14px; margin: 4px 0 0; }
+.orders-icon-button, .orders-filter { border: 1px solid #d2dcd0; background: #fff; color: #304b37; cursor: pointer; }
+.orders-icon-button { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
+.orders-tools { gap: 10px; margin: 24px 0 14px; }
+.orders-search { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; padding: 11px 13px; border: 1px solid #d2dcd0; border-radius: 10px; background: white; color: #526d58; }
+.orders-search input { min-width: 0; width: 100%; border: 0; outline: 0; font-size: 15px; background: transparent; color: #29382e; }
+.orders-search:focus-within { outline: 2px solid #527c65; }
+.orders-filter { display: flex; align-items: center; gap: 7px; padding: 12px; border-radius: 10px; font-size: 14px; }
+.orders-filter-panel { margin-bottom: 14px; font-size: 14px; }
+.orders-filter-panel select { padding: 8px; margin-left: 8px; border: 1px solid #cbd6c8; border-radius: 8px; background: white; }
+.orders-list { display: grid; gap: 12px; }
+.orders-card { border: 1px solid #dce3d8; border-radius: 13px; overflow: hidden; background: #fff; }
+.orders-card-main { width: 100%; gap: 15px; padding: 13px; text-align: left; border: 0; background: none; color: inherit; cursor: pointer; }
+.orders-card-main img, .orders-detail-item img { width: 78px; height: 72px; border-radius: 8px; object-fit: cover; flex: none; }
+.orders-card-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.orders-card-copy strong { font-size: 17px; }
+.orders-card-copy b { color: #30563c; font-size: 16px; }
+.orders-card-footer { border-top: 1px solid #e5e9e1; padding: 9px 13px; flex-wrap: wrap; }
+.orders-status { display: inline-flex; padding: 5px 10px; border-radius: 20px; background: #e1efdc; color: #315b37; font-size: 12px; font-weight: 600; }
+.orders-card-footer a, .orders-footer a, .orders-empty a, .orders-back, .orders-empty button { display: inline-flex; align-items: center; gap: 6px; color: #315b40; font-size: 14px; font-weight: 600; }
+.orders-empty { text-align: center; padding: 36px 15px; border: 1px solid #e0e5da; border-radius: 13px; background: #f0f3eb; }
+.orders-empty > svg { color: #52765a; margin: auto; }
+.orders-empty h2 { margin: 12px 0 4px; font-size: 22px; }
+.orders-empty a, .orders-empty button { margin-top: 15px; }
+.orders-empty button, .orders-back { border: 0; background: none; cursor: pointer; }
+.orders-footer { border-top: 1px solid #dce3d8; margin-top: 22px; padding-top: 15px; }
+.orders-details { display: grid; gap: 16px; padding-top: 22px; }
+.orders-back { padding: 0; justify-self: start; }
+.orders-detail-meta { gap: 12px; flex-wrap: wrap; }
+.orders-detail-item { display: flex; align-items: center; gap: 12px; }
+.orders-detail-item > div { flex: 1; }
+.orders-detail-item p { color: #657365; font-size: 13px; }
+.orders-total { border-top: 1px solid #dce3d8; padding-top: 12px; }
+@media (max-width: 480px) {
+  .orders-card-main img, .orders-detail-item img { width: 55px; height: 55px; }
+  .orders-card-main { gap: 9px; }
+  .orders-card-copy strong { font-size: 15px; }
+  .orders-card-copy small { font-size: 12px; }
+}

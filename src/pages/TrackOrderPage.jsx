@@ -1,5 +1,35 @@
 import { useState } from 'react'
-import { ArrowRight, Check, PackageCheck } from 'lucide-react'
-import { PageIntro } from '../components/common/PageIntro'
+import { Link } from 'react-router-dom'
+import { ArrowRight, PackageCheck } from 'lucide-react'
+import { useShop } from '../hooks/useShop'
+import { readOrders } from '../data/orderHistory'
 
-export function TrackOrderPage() { const [order, setOrder] = useState(''); const [tracked, setTracked] = useState(false); return <><PageIntro eyebrow="A LITTLE PEACE OF MIND" title={<>Where is it<br /><em>right now?</em></>} copy="Enter the sample order number to see a frontend tracking result." /><section className="track-section"><div className="track-panel"><div className="track-icon"><PackageCheck /></div><h2>Follow your order.</h2><p>Try <strong>HF-2026-1048</strong> to see the sample status.</p><form onSubmit={(e) => { e.preventDefault(); setTracked(true) }}><label className="sr-only" htmlFor="order-number">Order number</label><input id="order-number" value={order} onChange={(e) => setOrder(e.target.value)} required placeholder="Your order number" /><button className="button button-dark">Track order <ArrowRight size={15} /></button></form>{tracked && <div className="tracking-result"><div className="tracking-check"><Check size={17} /></div><div><span>DEMO STATUS · SAMPLE RESULT</span><h3>{order.trim().toUpperCase() === 'HF-2026-1048' ? 'Your order is on its way.' : 'No sample order found.'}</h3><p>{order.trim().toUpperCase() === 'HF-2026-1048' ? 'The example order has left the studio and is heading your way.' : 'Try HF-2026-1048 to view the sample tracking status.'}</p></div></div>}<span className="demo-caption">Tracking results are examples and are not connected to real orders.</span></div></section></> }
+export function TrackOrderPage() {
+  const { profile } = useShop()
+  const [number, setNumber] = useState('')
+  const [result, setResult] = useState(null)
+
+  function track(event) {
+    event.preventDefault()
+    const match = readOrders(profile).find((order) => order.id.toLowerCase() === number.trim().toLowerCase())
+    setResult(match || false)
+  }
+
+  return <section className="track-section">
+    <div className="track-panel">
+      <div className="track-icon"><PackageCheck /></div>
+      <h1>Track an order</h1>
+      <p>Enter the order number from your saved demo checkout.</p>
+      <form onSubmit={track}>
+        <label className="sr-only" htmlFor="order-number">Order number</label>
+        <input id="order-number" value={number} onChange={(event) => { setNumber(event.target.value); setResult(null) }} required placeholder="Order number" />
+        <button className="button button-dark">Track order <ArrowRight size={15} /></button>
+      </form>
+      {result !== null && <div className="tracking-result" role="status"><div>
+        <h3>{result ? result.status : 'Order not found'}</h3>
+        <p>{result ? `${result.id} · Saved on this device` : 'Check the number and try again on the device used for checkout.'}</p>
+      </div></div>}
+      <Link className="button button-outline" to="/orders">Open My Orders <ArrowRight size={15} /></Link>
+    </div>
+  </section>
+}

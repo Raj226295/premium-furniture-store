@@ -6,6 +6,7 @@ import { useShop } from '../hooks/useShop'
 import { FormField } from '../components/common/FormField'
 import { EmptyState } from '../components/common/EmptyState'
 import { PaymentDetails } from '../components/forms/PaymentDetails'
+import { saveDemoOrder } from '../data/orderHistory'
 
 const formatAddress = ({ street, landmark, city, postalCode, state }) => [street, landmark && `Near ${landmark}`, [city, postalCode].filter(Boolean).join(' - '), state].filter(Boolean).join(', ')
 
@@ -14,6 +15,7 @@ export function CheckoutPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [complete, setComplete] = useState(false)
+  const [orderNumber, setOrderNumber] = useState('')
   const [addressType, setAddressType] = useState(() => profile ? profile.defaultAddressId || profile.addresses?.[0]?.id || '' : 'home')
   const [editingAddress, setEditingAddress] = useState(null)
   const [savedAddresses, setSavedAddresses] = useState(() => profile ? profile.addresses || [] : [
@@ -44,14 +46,14 @@ export function CheckoutPage() {
     setEditingAddress(null)
   }
 
-  if (complete) return <div className="checkout-success"><div><Check /></div><span className="small-label">DEMO CHECKOUT COMPLETE</span><h1>That felt easy.</h1><p>Your frontend demo order is complete. No payment was collected and no order was created.</p><Link to="/shop" className="button button-dark">Back to the collection <ArrowRight size={15} /></Link></div>
+  if (complete) return <div className="checkout-success"><div><Check /></div><span className="small-label">DEMO CHECKOUT COMPLETE</span><h1>That felt easy.</h1><p>{orderNumber ? `Demo order ${orderNumber} is saved on this device. No payment was collected.` : 'Checkout completed, but browser storage could not save the demo order. No payment was collected.'}</p><Link to="/orders" className="button button-dark">View my orders <ArrowRight size={15} /></Link></div>
 
   return <main className="checkout-page">
     {!items.length ? <><header className="checkout-page-heading"><ShoppingBag /><h1>Checkout</h1></header><div className="checkout-empty"><EmptyState icon={<div className="empty-icon"><PackageCheck /></div>} title="Your bag is empty" copy="Choose a piece to start checkout." action={<Link className="button button-dark" to="/shop">Browse pieces <ArrowRight size={15} /></Link>} /></div></> : <>
       <div className="checkout-back-row"><button type="button" aria-label={location.state?.backLabel || 'Back to bag'} title={location.state?.backLabel || 'Back to bag'} onClick={() => navigate(location.state?.backTo || '/cart')}><ArrowLeft size={19}/></button></div>
       <header className="checkout-page-heading"><LockKeyhole /><h1>Checkout</h1></header>
       <div className="checkout-page-grid">
-        <form className="checkout-form checkout-form-card" onSubmit={(event) => { event.preventDefault(); setComplete(true); if (!buyNowItem) clearCart() }}>
+        <form className="checkout-form checkout-form-card" onSubmit={(event) => { event.preventDefault(); const order = saveDemoOrder(profile, items, payableTotal); setOrderNumber(order?.id || ''); setComplete(true); if (order && !buyNowItem) clearCart() }}>
           <section className="checkout-block">
             <h2><span><UserRound /></span> Contact Details</h2>
             <div className="form-row"><FormField label="Full name" placeholder="Full name" required autoComplete="name" /><FormField label="Mobile number" placeholder="Mobile number" type="tel" required autoComplete="tel" /></div>

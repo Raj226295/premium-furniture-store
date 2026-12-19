@@ -11,13 +11,6 @@ export function WishlistPage() {
   const saved = wishlist.map((item) => products.find((product) => product.id === item.id)).filter(Boolean)
 
   return <section className="wishlist-content wishlist-page">
-    <header className="wishlist-heading">
-      <div>
-        <h1>Wishlist</h1>
-        <p>Your saved furniture and décor.</p>
-      </div>
-      <span className="wishlist-count"><Heart size={16} aria-hidden="true" /> {saved.length} {saved.length === 1 ? 'item' : 'items'}</span>
-    </header>
     {saved.length ? <div className="product-grid">
       {saved.map((product, index) => <ProductCard product={product} index={index} key={product.id} />)}
     </div> : <EmptyState icon={<Heart aria-hidden="true" />} title="Your wishlist is empty"
