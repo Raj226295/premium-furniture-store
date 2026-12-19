@@ -8,6 +8,11 @@ import bhimLogo from '../../assets/payments/bhim.png'
 import visaLogo from '../../assets/payments/visa.png'
 import paytmLogo from '../../assets/payments/paytm.png'
 import ruPayLogo from '../../assets/payments/rupay.png'
+import upiLogo from '../../assets/payments/upi.png'
+
+function UpiLogo() {
+  return <img className="upi-brand-logo" src={upiLogo} alt="UPI — Unified Payments Interface" />
+}
 
 const upiApps = [
   { name: 'PhonePe', logo: phonePeLogo, color: 'phonepe' },
@@ -82,7 +87,7 @@ function UpiPanel({ upiApp, setUpiApp }) {
   }
 
   return <div className="payment-panel-content" onInvalidCapture={(event) => setValidationMessage(event.target.validationMessage)} onInputCapture={() => setValidationMessage('')}>
-    <div className="payment-detail-heading"><div><strong>Pay with UPI</strong><small>Choose an app or enter your UPI ID manually.</small></div><span className="upi-wordmark">UPI<i>›</i></span></div>
+    <div className="payment-detail-heading"><div><strong>Pay with UPI</strong><small>Choose an app or enter your UPI ID manually.</small></div><UpiLogo /></div>
     <div className="payment-mode-switch" role="group" aria-label="UPI payment option">
       <button type="button" aria-pressed={mode === 'app'} className={mode === 'app' ? 'is-active' : ''} onClick={() => setMode('app')}>Choose an app</button>
       <button type="button" aria-pressed={mode === 'manual'} className={mode === 'manual' ? 'is-active' : ''} onClick={() => setMode('manual')}>Enter UPI ID</button>
@@ -182,7 +187,7 @@ export function PaymentDetails({ value, onChange, payableTotal, handlingFee }) {
   const [upiApp, setUpiApp] = useState('PhonePe')
   const [termsError, setTermsError] = useState(false)
   const methods = [
-    { value: 'upi', title: 'UPI Payment', subtitle: 'PhonePe, Google Pay, Paytm, BHIM', Icon: Smartphone, logos: <span className="method-logo-text upi-logo">UPI<i>›</i></span> },
+    { value: 'upi', title: 'UPI Payment', subtitle: 'PhonePe, Google Pay, Paytm, BHIM', Icon: Smartphone, logos: <UpiLogo /> },
     { value: 'card', title: 'Credit / Debit Card', subtitle: 'Visa, Mastercard, RuPay, American Express', Icon: CreditCard, logos: <span className="method-card-logos">{cardNetworks.slice(0, 3).map((brand) => <CardNetworkLogo key={brand} brand={brand}/>)}</span> },
     { value: 'netbanking', title: 'Net Banking', subtitle: 'SBI, HDFC, ICICI, Axis, Kotak, PNB', Icon: Landmark, logos: null },
     { value: 'wallet', title: 'Wallet', subtitle: 'Paytm, Amazon Pay, PhonePe, MobiKwik', Icon: WalletCards, logos: null },

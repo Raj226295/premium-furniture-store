@@ -15,7 +15,7 @@ export function HelpPage() {
         <h1>GET IN TOUCH</h1>
         <i aria-hidden="true" />
       </div>
-      <div className="support-contact-cards">
+      <div className="support-contact-cards gsap-stagger">
         <a className="support-contact-card" href="tel:9934622433">
           <span className="support-contact-icon"><Phone size={28} /></span>
           <h2>PHONE NUMBER</h2>

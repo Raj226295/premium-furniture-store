@@ -1,6 +1,7 @@
 import { Gem, Headset, Sofa, Truck } from 'lucide-react'
 import customDesignIcon from '../../assets/custom-design-icon.png'
 import assuredWarrantyIcon from '../../assets/assured-warranty-icon.png'
+import './HomeMarquees.css'
 
 const benefits = [
   { Icon: Sofa, title: 'WIDE RANGE', detail: 'of Furniture' },

@@ -1,0 +1,66 @@
+/* Equal groups keep the continuous tracks seamless at the loop boundary. */
+.benefit-carousel .benefit-carousel-track,
+.review-marquee .review-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: home-continuous-scroll 24s linear infinite;
+  will-change: transform;
+}
+
+.benefit-carousel .benefit-carousel-group {
+  display: flex;
+  flex: none;
+  width: max(100vw, 1140px);
+}
+
+.benefit-carousel .benefit-carousel-item {
+  flex: 1 0 0;
+  width: auto;
+  min-height: 160px;
+  padding: 0 14px;
+}
+
+.benefit-carousel .benefit-carousel-icon {
+  width: clamp(78px, 7vw, 128px);
+  height: clamp(78px, 7vw, 128px);
+  margin-bottom: 12px;
+}
+
+.benefit-carousel .benefit-carousel-icon svg {
+  width: 52%;
+  height: 52%;
+}
+
+.benefit-carousel .benefit-carousel-title {
+  font-size: clamp(12px, 1vw, 18px);
+}
+
+.benefit-carousel .benefit-carousel-detail {
+  font-size: clamp(11px, .9vw, 16px);
+  margin-top: 5px;
+}
+
+.benefit-carousel .benefit-carousel-item + .benefit-carousel-item::before {
+  top: 20px;
+  bottom: 12px;
+}
+
+.review-marquee .review-marquee-group {
+  display: flex;
+  flex: none;
+}
+
+@keyframes home-continuous-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* Keep these two requested horizontal loops moving when the site-wide
+   reduced-motion rule shortens animation durations. */
+@media (prefers-reduced-motion: reduce) {
+  .benefit-carousel .benefit-carousel-track,
+  .review-marquee .review-marquee-track {
+    animation-duration: 48s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

@@ -1,0 +1,53 @@
+.category-banners { padding-block: 64px; }
+.category-banner-wrap { min-width: 0; min-height: 0; }
+.category-banner-link { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; isolation: isolate; border-radius: 12px; background: #d9dcd2; color: #fff; }
+.category-banner-link img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s cubic-bezier(.42,0,.58,1); }
+.category-banner-link:hover img, .category-banner-link:focus-visible img { transform: scale(1.055); }
+.category-banner-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(18,37,28,.72), rgba(18,37,28,.23) 34%, transparent 65%); pointer-events: none; }
+.category-banner-copy { position: absolute; left: clamp(17px, 2vw, 30px); right: 45px; bottom: clamp(17px, 2vw, 28px); display: grid; gap: 5px; }
+.category-banner-copy strong { font: 500 clamp(23px, 2.5vw, 37px)/1.1 var(--display); }
+.category-banner-copy small { color: #f1eee6; font-size: clamp(12px, 1.1vw, 15px); }
+.category-banner-arrow { position: absolute; right: 22px; bottom: 24px; transition: transform .7s cubic-bezier(.42,0,.58,1); }
+.category-banner-link:hover .category-banner-arrow { transform: translate(3px,-3px); }
+.category-banner-link:focus-visible { outline: 3px solid #527c65; outline-offset: 3px; }
+@media(max-width: 700px) {
+  .category-banners { padding-block: 38px; }
+  .category-banner-arrow { right: 13px; bottom: 17px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  .category-banner-link img, .category-banner-arrow { transition: none; }
+  .category-banner-link:hover img, .category-banner-link:focus-visible img, .category-banner-link:hover .category-banner-arrow { transform: none; }
+}
+.category-banners .featured-heading { margin-bottom: 16px; }
+.carousel-autoplay-button { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #b9c6bc; border-radius: 50%; background: #faf9f4; color: #29483a; cursor: pointer; transition: background .25s, color .25s; }
+.carousel-autoplay-button:hover { background: #29483a; color: white; }
+.carousel-autoplay-button:focus-visible { outline: 2px solid #527c65; outline-offset: 3px; }
+.category-banner-stage { position: relative; }
+.category-banner-track { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: none; scroll-behavior: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px 3px 12px; }
+.category-banner-track::-webkit-scrollbar { display: none; }
+.category-banner-track:focus-visible { outline: 2px solid #527c65; outline-offset: 3px; }
+.category-banner-group { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: 1.15fr 1fr 1fr; grid-template-rows: repeat(2, clamp(180px, 18vw, 290px)); gap: 14px; scroll-snap-align: start; }
+.category-banner-group .category-banner-wrap:first-child { grid-row: span 2; }
+.category-banner-group-4 .category-banner-wrap:nth-child(4),
+.category-banner-group-3 .category-banner-wrap:nth-child(2),
+.category-banner-group-3 .category-banner-wrap:nth-child(3) { grid-column: 2 / span 2; }
+.category-banner-group-2 { grid-template-columns: 1fr 1fr; }
+.category-banner-group-2 .category-banner-wrap { grid-row: span 2; }
+.category-banner-group-1 { grid-template-columns: 1fr; }
+.category-banner-track .category-banner-link img { transition: transform 1.5s cubic-bezier(.42,0,.58,1); }
+.category-banner-track .category-banner-link:hover img, .category-banner-track .category-banner-link:focus-visible img { transform: scale(1.08); }
+@media(max-width:700px) {
+  .category-banner-track { gap: 10px; }
+  .category-banner-group { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: 170px 145px 145px; gap: 10px; }
+  .category-banner-group .category-banner-wrap:first-child { grid-column: span 2; grid-row: auto; }
+  .category-banner-group-4 .category-banner-wrap:nth-child(4),
+  .category-banner-group-3 .category-banner-wrap:nth-child(2),
+  .category-banner-group-3 .category-banner-wrap:nth-child(3) { grid-column: auto; }
+  .category-banner-group-4 .category-banner-wrap:nth-child(4) { grid-column: span 2; }
+  .category-banner-group-3, .category-banner-group-2 { grid-template-rows: 170px 170px; }
+  .category-banner-group-2 .category-banner-wrap:nth-child(2) { grid-column: span 2; grid-row: auto; }
+  .category-banner-group-1 { grid-template-rows: 170px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .category-banner-track .category-banner-link:hover img, .category-banner-track .category-banner-link:focus-visible img { transform: none; }
+}

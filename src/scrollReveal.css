@@ -1,0 +1,15 @@
+@media (prefers-reduced-motion: reduce) {
+  .benefit-carousel,
+  .review-marquee {
+    overflow-x: auto;
+  }
+  .benefit-carousel .benefit-carousel-track,
+  .review-marquee .review-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+  .benefit-carousel-group[aria-hidden="true"],
+  .review-marquee-group[aria-hidden="true"] {
+    display: none;
+  }
+}

@@ -22,7 +22,9 @@ export function CheckoutPage() {
   ])
   const [delivery, setDelivery] = useState('standard')
   const [payment, setPayment] = useState('upi')
-  const items = cart.map((item) => ({ ...item, lineKey: item.cartKey || item.id, product: products.find((product) => product.id === item.id) })).filter((item) => item.product)
+  const buyNowItem = location.state?.buyNowItem
+  const checkoutLines = buyNowItem ? [buyNowItem] : cart
+  const items = checkoutLines.map((item) => ({ ...item, lineKey: item.cartKey || item.id, product: products.find((product) => product.id === item.id) })).filter((item) => item.product)
   const subtotal = items.reduce((sum, item) => sum + (item.unitPrice ?? item.product.price) * item.quantity, 0)
   const deliveryFee = delivery === 'express' ? 999 : 0
   const handlingFee = payment === 'cod' ? 49 : 0
@@ -47,7 +49,7 @@ export function CheckoutPage() {
       <div className="checkout-back-row"><button type="button" aria-label={location.state?.backLabel || 'Back to bag'} title={location.state?.backLabel || 'Back to bag'} onClick={() => navigate(location.state?.backTo || '/cart')}><ArrowLeft size={19}/></button></div>
       <header className="checkout-page-heading"><LockKeyhole /><h1>Checkout</h1></header>
       <div className="checkout-page-grid">
-        <form className="checkout-form checkout-form-card" onSubmit={(event) => { event.preventDefault(); setComplete(true); clearCart() }}>
+        <form className="checkout-form checkout-form-card" onSubmit={(event) => { event.preventDefault(); setComplete(true); if (!buyNowItem) clearCart() }}>
           <section className="checkout-block">
             <h2><span><UserRound /></span> Contact Details</h2>
             <div className="form-row"><FormField label="Full name" placeholder="Full name" required autoComplete="name" /><FormField label="Mobile number" placeholder="Mobile number" type="tel" required autoComplete="tel" /></div>

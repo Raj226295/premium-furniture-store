@@ -1,1 +1,1 @@
-export function PageIntro({ eyebrow, title, copy }) { return <section className="page-intro"><div><span className="small-label">{eyebrow}</span><h1>{title}</h1><p>{copy}</p></div><span className="intro-decoration">H&F<br />—</span></section> }
+export function PageIntro({ eyebrow, title, copy }) { return <section className="page-intro"><div className="gsap-reveal"><span className="small-label">{eyebrow}</span><h1>{title}</h1><p>{copy}</p></div><span className="intro-decoration">H&F<br />—</span></section> }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Heart, Layers3, LockKeyhole, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart, Truck, Upload, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Heart, Layers3, LockKeyhole, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart, Truck, Upload, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { products, formatPrice } from '../data/products'
+import { getProductCollection } from '../data/productCollections'
 import { useShop } from '../hooks/useShop'
 import { ProductCard } from '../components/product/ProductCard'
 import { NotFoundPage } from './NotFoundPage'
@@ -27,10 +28,15 @@ export function ProductPage() {
   const [style, setStyle] = useState('')
   const [activeTab, setActiveTab] = useState('Details')
   const [zoomOpen, setZoomOpen] = useState(false)
+  const [zoomLevel, setZoomLevel] = useState(1)
+  const [zoomOffset, setZoomOffset] = useState({ x: 0, y: 0 })
   const [fabricModalOpen, setFabricModalOpen] = useState(false)
   const [added, setAdded] = useState(false)
   const [activeImage, setActiveImage] = useState(0)
   const touchStartX = useRef(null)
+  const viewerPointers = useRef(new Map())
+  const viewerGesture = useRef(null)
+  const lastViewerTap = useRef(0)
   const gallery = product?.gallery?.length ? product.gallery : [product?.image].filter(Boolean)
 
   useEffect(() => {
@@ -42,13 +48,15 @@ export function ProductPage() {
 
   useEffect(() => {
     if (!zoomOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onKeyDown = (event) => {
       if (event.key === 'Escape') setZoomOpen(false)
-      if (event.key === 'ArrowRight') setActiveImage((index) => (index + 1) % gallery.length)
-      if (event.key === 'ArrowLeft') setActiveImage((index) => (index - 1 + gallery.length) % gallery.length)
+      if (event.key === 'ArrowRight') changeImage(1)
+      if (event.key === 'ArrowLeft') changeImage(-1)
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKeyDown) }
   }, [zoomOpen, gallery.length])
 
   useEffect(() => {
@@ -62,21 +70,68 @@ export function ProductPage() {
 
   if (!product) return <NotFoundPage />
 
-  const related = products.filter((item) => item.id !== id && item.category === product.category)
+  const collection = getProductCollection(product)
+  const related = collection ? products.filter((item) => item.id !== id && getProductCollection(item)?.id === collection.id) : []
+  const collectionPath = collection ? `/shop?collection=${encodeURIComponent(collection.id)}` : '/shop'
   const selectedVariant = product.variants?.find((variant) => variant.id === style)
   const selectedPrice = selectedVariant?.price ?? product.price
   const selectedOldPrice = selectedVariant?.oldPrice
   const salePercent = selectedOldPrice ? Math.round((1 - selectedPrice / selectedOldPrice) * 100) : 0
   const wishlisted = isWishlisted(product.id)
-  const changeImage = (direction) => setActiveImage((index) => (index + direction + gallery.length) % gallery.length)
+  const changeImage = (direction) => { setActiveImage((index) => (index + direction + gallery.length) % gallery.length); setZoomLevel(1); setZoomOffset({ x: 0, y: 0 }) }
+  const updateZoom = (amount) => setZoomLevel((current) => { const next = Math.max(1, Math.min(2.5, current + amount)); if (next === 1) setZoomOffset({ x: 0, y: 0 }); return next })
+  const toggleViewerZoom = () => { if (zoomLevel > 1) { setZoomLevel(1); setZoomOffset({ x: 0, y: 0 }) } else setZoomLevel(2) }
+  const onViewerPointerDown = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    viewerPointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY, pointerType: event.pointerType })
+    if (viewerPointers.current.size === 2) {
+      const points = [...viewerPointers.current.values()]
+      viewerGesture.current = { type: 'pinch', startDistance: Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y), startZoom: zoomLevel }
+    } else viewerGesture.current = { type: 'pan', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startOffset: zoomOffset, moved: false, pointerType: event.pointerType }
+  }
+  const onViewerPointerMove = (event) => {
+    if (!viewerPointers.current.has(event.pointerId)) return
+    viewerPointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY, pointerType: event.pointerType })
+    if (viewerGesture.current?.type === 'pinch' && viewerPointers.current.size >= 2) {
+      const points = [...viewerPointers.current.values()]
+      const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y)
+      const next = Math.max(1, Math.min(2.5, viewerGesture.current.startZoom * distance / viewerGesture.current.startDistance))
+      setZoomLevel(next)
+      if (next === 1) setZoomOffset({ x: 0, y: 0 })
+      event.preventDefault()
+      return
+    }
+    const gesture = viewerGesture.current
+    if (gesture?.type !== 'pan' || gesture.pointerId !== event.pointerId) return
+    const dx = event.clientX - gesture.startX
+    const dy = event.clientY - gesture.startY
+    if (Math.abs(dx) + Math.abs(dy) > 4) gesture.moved = true
+    if (zoomLevel > 1) setZoomOffset({ x: gesture.startOffset.x + dx, y: gesture.startOffset.y + dy })
+  }
+  const onViewerPointerUp = (event) => {
+    const gesture = viewerGesture.current
+    viewerPointers.current.delete(event.pointerId)
+    if (gesture?.type === 'pan' && gesture.pointerId === event.pointerId && gesture.pointerType === 'touch' && !gesture.moved && viewerPointers.current.size === 0) {
+      const now = Date.now()
+      if (now - lastViewerTap.current < 320) { toggleViewerZoom(); lastViewerTap.current = 0 } else lastViewerTap.current = now
+    }
+    if (viewerPointers.current.size === 1) {
+      const [pointerId, point] = [...viewerPointers.current.entries()][0]
+      viewerGesture.current = { type: 'pan', pointerId, startX: point.x, startY: point.y, startOffset: zoomOffset, moved: true, pointerType: point.pointerType }
+    } else viewerGesture.current = null
+  }
   const addProduct = () => {
     addToCart({ ...product, price: selectedPrice, selectedFinish: product.finishOptions?.length ? finish.name : '', selectedStyle: selectedVariant?.label || '' }, quantity)
     setAdded(true)
     window.setTimeout(() => setAdded(false), 1800)
   }
   const buyNow = () => {
-    addToCart({ ...product, price: selectedPrice, selectedFinish: product.finishOptions?.length ? finish.name : '', selectedStyle: selectedVariant?.label || '' }, quantity)
-    navigate('/checkout', { state: { backTo: `/product/${product.id}`, backLabel: 'Back to product' } })
+    navigate('/checkout', { state: {
+      buyNowItem: { id: product.id, quantity, unitPrice: selectedPrice, selectedFinish: product.finishOptions?.length ? finish.name : '', selectedStyle: selectedVariant?.label || '' },
+      backTo: `/product/${product.id}`,
+      backLabel: 'Back to product',
+    } })
   }
   const returnToPreviousPage = () => window.history.state?.idx > 0 ? navigate(-1) : navigate('/shop')
   const shareProduct = () => {
@@ -131,9 +186,10 @@ export function ProductPage() {
 
     <ProductReviews key={product.id} product={product}/>
 
-    {related.length > 0 && <section className="content-section you-may-like product-recommendations"><div className="section-heading"><div><span className="small-label">CURATED FOR YOUR HOME</span><h2>{product.category === 'Living room' ? 'Complete your living room' : 'More from this collection'}</h2><p>Explore pieces selected from the same {product.category.toLowerCase()} collection.</p></div><Link className="text-link" to={`/shop?category=${encodeURIComponent(product.category)}`}>View collection <ArrowRight size={14}/></Link></div><div className="product-grid">{related.slice(0, 4).map((item, index) => <ProductCard product={item} key={item.id} index={index}/>)}</div></section>}
+    {collection && <section className="product-collection-banner" aria-labelledby="product-collection-title"><div className="product-collection-banner-image" aria-hidden="true"><img src={product.gallery?.[1] || product.image} alt=""/></div><div className="product-collection-banner-copy"><span>Explore our</span><h2 id="product-collection-title">{collection.singular} Collection</h2><p>Discover more pieces in our {collection.name.toLowerCase()} collection, thoughtfully selected for your home.</p><Link className="collection-banner-button" to={collectionPath}>Explore More <ArrowRight size={17}/></Link></div></section>}
+    {related.length > 0 && <section className="content-section you-may-like product-recommendations"><div className="section-heading"><div><h2>More from this collection</h2><p>Explore similar {collection.name.toLowerCase()} from the same collection.</p></div><Link className="text-link" to={collectionPath}>View collection <ArrowRight size={15}/></Link></div><div className="product-grid">{related.slice(0, 4).map((item, index) => <ProductCard product={item} key={item.id} index={index}/>)}</div></section>}
 
-    {zoomOpen && <div className="product-image-modal" role="dialog" aria-modal="true" aria-label={`Large image of ${product.name}`} onClick={() => setZoomOpen(false)}><button className="modal-close" type="button" aria-label="Close image" onClick={() => setZoomOpen(false)}><X size={22}/></button>{gallery.length > 1 && <button className="modal-arrow modal-arrow-left" type="button" aria-label="Previous product image" onClick={(event) => { event.stopPropagation(); changeImage(-1) }}><ArrowLeft size={20}/></button>}<img key={gallery[activeImage]} src={gallery[activeImage]} alt={`${product.name}, image ${activeImage + 1}`} onClick={(event) => event.stopPropagation()}/>{gallery.length > 1 && <button className="modal-arrow modal-arrow-right" type="button" aria-label="Next product image" onClick={(event) => { event.stopPropagation(); changeImage(1) }}><ArrowRight size={20}/></button>}<span className="modal-counter">{String(activeImage + 1).padStart(2, '0')}/{String(gallery.length).padStart(2, '0')}</span></div>}
+    {zoomOpen && <div className="product-image-modal" role="dialog" aria-modal="true" aria-label={`Large image of ${product.name}`} onClick={() => setZoomOpen(false)}><header className="image-viewer-header"><span className="modal-counter">{String(activeImage + 1).padStart(2, '0')} / {String(gallery.length).padStart(2, '0')}</span><button className="modal-close" type="button" aria-label="Close image" onClick={() => setZoomOpen(false)}><X size={22}/></button></header><div className="image-viewer-stage" onClick={(event) => event.stopPropagation()} onWheel={(event) => { event.preventDefault(); updateZoom(event.deltaY < 0 ? .2 : -.2) }}><img key={gallery[activeImage]} src={gallery[activeImage]} alt={`${product.name}, image ${activeImage + 1}`} style={{ '--viewer-zoom': zoomLevel, '--viewer-x': `${zoomOffset.x}px`, '--viewer-y': `${zoomOffset.y}px`, cursor: zoomLevel > 1 ? 'grab' : 'zoom-in' }} onDoubleClick={toggleViewerZoom} onPointerDown={onViewerPointerDown} onPointerMove={onViewerPointerMove} onPointerUp={onViewerPointerUp} onPointerCancel={onViewerPointerUp}/></div><footer className="image-viewer-controls" onClick={(event) => event.stopPropagation()}><div className="image-viewer-control-buttons"><button type="button" aria-label="Previous product image" disabled={gallery.length < 2} onClick={() => changeImage(-1)}><ChevronLeft size={21}/></button><button type="button" aria-label="Zoom out" disabled={zoomLevel <= 1} onClick={() => updateZoom(-0.25)}><ZoomOut size={19}/></button><button type="button" aria-label="Zoom in" disabled={zoomLevel >= 2.5} onClick={() => updateZoom(0.25)}><ZoomIn size={19}/></button><button type="button" aria-label="Next product image" disabled={gallery.length < 2} onClick={() => changeImage(1)}><ChevronRight size={21}/></button></div></footer></div>}
     {fabricModalOpen && <div className="fabric-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFabricModalOpen(false) }}><section className="fabric-details-modal" role="dialog" aria-modal="true" aria-labelledby="fabric-modal-title"><button className="fabric-modal-close" type="button" aria-label="Close fabric details" onClick={() => setFabricModalOpen(false)}><X size={19}/></button><span className="fabric-modal-icon"><Layers3 size={20}/></span><span className="small-label">MATERIAL &amp; FINISH</span><h2 id="fabric-modal-title">Fabric details</h2><p className="fabric-modal-intro">A closer look at the selected upholstery and available colour finishes.</p><div className="fabric-selected-card">{product.finishImages?.[finish.name] ? <img src={product.finishImages[finish.name]} alt={`${product.name} in ${finish.name}`}/> : <span className="fabric-finish-swatch" style={{ '--swatch': finish.color }} aria-hidden="true"/>}<div><span>SELECTED FINISH</span><strong>{finish.name}</strong><small>Linen upholstery</small></div></div><dl className="fabric-modal-specs"><div><dt>Fabric</dt><dd>Linen upholstery</dd></div><div><dt>Selected colour</dt><dd>{finish.name}</dd></div><div><dt>Available colour options</dt><dd>{product.finishOptions.join(', ')}</dd></div><div><dt>Care</dt><dd>Refer to the product care label for fabric-specific cleaning instructions.</dd></div><div><dt>Composition</dt><dd>For exact fibre composition, please contact our team.</dd></div></dl><Link className="fabric-contact-link" to="/contact" onClick={() => setFabricModalOpen(false)}>Ask us about this fabric <ArrowRight size={14}/></Link></section></div>}
   </div>
 }

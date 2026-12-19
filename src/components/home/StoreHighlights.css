@@ -1,0 +1,106 @@
+.store-highlights {
+  padding: clamp(18px, 2vw, 32px) clamp(20px, 3vw, 56px);
+  background: #f8f7f3;
+}
+
+.store-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.2vw, 22px);
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.store-highlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: clamp(125px, 9vw, 160px);
+  padding: clamp(16px, 1.5vw, 26px);
+  overflow: hidden;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  color: #fffaf1;
+  box-shadow: 0 5px 14px #30332814;
+}
+
+.store-highlight-forest { background: linear-gradient(110deg, #254b3c, #527455); }
+.store-highlight-clay { background: linear-gradient(110deg, #93462f, #b86644); }
+.store-highlight-umber { background: linear-gradient(110deg, #62432e, #89683f); }
+
+.store-highlight-copy {
+  min-width: 0;
+  font-family: 'Montserrat', var(--display);
+}
+
+.store-highlight-copy > span {
+  display: block;
+  font-size: clamp(15px, 1.35vw, 24px);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.store-highlight-copy em {
+  display: inline-block;
+  color: #ffe0a6;
+  font: 600 1.5em/.9 'Caveat', 'Segoe Script', cursive;
+  white-space: nowrap;
+}
+
+.store-highlight-copy h2 {
+  margin: 5px 0 0;
+  color: #fffaf1;
+  font: 700 clamp(19px, 1.7vw, 30px)/1.15 'Montserrat', var(--display);
+  letter-spacing: -.045em;
+}
+
+.store-highlight-action {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.store-highlight-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #ffe3ad75;
+  border-radius: 50%;
+  background: #ffffff13;
+  color: #ffe3ad;
+}
+
+.store-highlight-action a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 33px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: #fff8eb;
+  color: #344333;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background .2s, transform .2s;
+}
+
+.store-highlight-action a:hover { background: #f1dfc0; transform: translateY(-2px); }
+.store-highlight-action a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+@media (max-width: 950px) {
+  .store-highlights-grid { grid-template-columns: 1fr; }
+  .store-highlight { min-height: 105px; }
+  .store-highlight-copy > span { font-size: 18px; }
+  .store-highlight-copy h2 { font-size: 23px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-highlight-action a { transition: none; }
+  .store-highlight-action a:hover { transform: none; }
+}

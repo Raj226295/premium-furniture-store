@@ -37,7 +37,7 @@ export function AboutPage() {
 
       <section className="about-values">
         <div className="about-values-heading"><span className="about-eyebrow"><i /> WHAT WE BELIEVE <i /></span><h2>Our Values</h2></div>
-        <div className="about-values-grid">
+        <div className="about-values-grid gsap-stagger">
           {values.map(({ Icon, title, copy }) => <article key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{copy}</p></article>)}
         </div>
       </section>
