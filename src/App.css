@@ -1460,3 +1460,66 @@ button.gallery-thumb{cursor:pointer}
 @media (max-width: 700px) {
   .announcement { height: 32px; }
 }
+
+/* Keep the requested service ticker moving even when the site-wide reduced-motion rule applies. */
+@media (prefers-reduced-motion: reduce) {
+  .announcement-track {
+    animation-name: sajawat-announcement-scroll !important;
+    animation-duration: 34s !important;
+    animation-timing-function: linear !important;
+    animation-iteration-count: infinite !important;
+    animation-play-state: running !important;
+  }
+  .announcement-group + .announcement-group { display: flex !important; }
+  .announcement-marquee { overflow: hidden !important; }
+}
+
+/* Keep the mobile menu within the viewport and allow touch scrolling through all links. */
+@media (max-width: 900px) {
+  .main-nav.is-open {
+    height: auto;
+    min-height: 0;
+    max-height: calc(100dvh - 112px);
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+  }
+}
+
+@media (max-width: 700px) {
+  .main-nav.is-open { max-height: calc(100dvh - 160px - env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 900px) {
+  .main-nav .nav-collection.is-open .collection-mega-menu-mobile {
+    max-height: min(54dvh, 420px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: #aab6a4 transparent;
+  }
+}
+
+/* A slimmer version of the benefits ribbon on mobile. */
+@media (max-width: 700px) {
+  .benefit-carousel { padding: 5px 0 7px; }
+  .benefit-carousel .benefit-carousel-group { width: max(100vw, 780px); min-height: 0; }
+  .benefit-carousel .benefit-carousel-item { min-height: 86px !important; padding: 0 8px; }
+  .benefit-carousel .benefit-carousel-icon { width: 44px !important; height: 44px !important; margin-bottom: 4px; }
+  .benefit-carousel .benefit-carousel-icon svg { width: 25px; height: 25px; }
+  .benefit-carousel .benefit-carousel-title { font-size: 8px; line-height: 1.15; }
+  .benefit-carousel .benefit-carousel-detail { margin-top: 1px; font-size: 7px; line-height: 1.15; }
+  .benefit-carousel .benefit-carousel-item + .benefit-carousel-item::before { top: 11px; bottom: 9px; }
+}
+
+@media (max-width: 380px) {
+  .benefit-carousel .benefit-carousel-group { width: max(100vw, 720px); }
+  .benefit-carousel .benefit-carousel-item { min-height: 82px !important; }
+  .benefit-carousel .benefit-carousel-icon { width: 42px !important; height: 42px !important; }
+  .benefit-carousel .benefit-carousel-icon svg { width: 23px; height: 23px; }
+}
