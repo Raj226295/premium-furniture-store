@@ -8,12 +8,38 @@ const read = (key, fallback) => {
 export function ShopProvider({ children }) {
   const [cart, setCart] = useState(() => read('hearth-form-cart', []))
   const [wishlist, setWishlist] = useState(() => read('hearth-form-wishlist', []))
+  const [profile, setProfile] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('sajawat-profile')) || null } catch { return null }
+  })
+  useEffect(() => {
+    try {
+      if (profile) {
+        sessionStorage.setItem('sajawat-profile', JSON.stringify(profile))
+        const profiles = JSON.parse(sessionStorage.getItem('sajawat-demo-profiles') || '{}')
+        if (profile.accountId) {
+          profiles[profile.accountId] = profile
+          sessionStorage.setItem('sajawat-demo-profiles', JSON.stringify(profiles))
+        }
+      } else sessionStorage.removeItem('sajawat-profile')
+    } catch { /* Session storage may be unavailable. */ }
+  }, [profile])
   useEffect(() => localStorage.setItem('hearth-form-cart', JSON.stringify(cart)), [cart])
   useEffect(() => localStorage.setItem('hearth-form-wishlist', JSON.stringify(wishlist)), [wishlist])
 
   const value = useMemo(() => ({
     cart,
     wishlist,
+    profile,
+    signIn: ({ identifier, name }) => {
+      const accountId = `account:${identifier.trim().toLowerCase()}`
+      let saved
+      try { saved = JSON.parse(sessionStorage.getItem('sajawat-demo-profiles') || '{}')[accountId] } catch { saved = null }
+      const displayName = name?.trim() || (identifier.includes('@')
+        ? identifier.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Customer')
+      setProfile(saved || { accountId, name: displayName || 'Customer', email: identifier.includes('@') ? identifier : '', phone: identifier.includes('@') ? '' : identifier, addresses: [] })
+    },
+    signOut: () => setProfile(null),
+    updateProfile: (changes) => setProfile((current) => current ? { ...current, ...changes } : current),
     addToCart: (product, quantity = 1) => setCart((current) => {
       const selectedStyle = product.selectedStyle || ''
       const selectedFinish = product.selectedFinish || ''
@@ -29,7 +55,7 @@ export function ShopProvider({ children }) {
     toggleWishlist: (product) => setWishlist((current) => current.some((item) => item.id === product.id) ? current.filter((item) => item.id !== product.id) : [...current, { id: product.id }]),
     isWishlisted: (id) => wishlist.some((item) => item.id === id),
     cartCount: cart.reduce((sum, item) => sum + item.quantity, 0),
-  }), [cart, wishlist])
+  }), [cart, wishlist, profile])
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>
 }
 

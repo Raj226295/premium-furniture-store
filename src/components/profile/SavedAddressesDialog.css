@@ -1,0 +1,157 @@
+.saved-address-dialog {
+  width: min(820px, calc(100vw - 30px));
+  max-height: min(88dvh, 900px);
+  margin: auto;
+  overflow-y: auto;
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid #d9dfd0;
+  border-radius: 22px;
+  background: #fbf8f0;
+  color: #304635;
+  box-shadow: 0 24px 65px #253b2940;
+  scrollbar-width: thin;
+}
+.saved-address-dialog::backdrop { background: #26372ca0; backdrop-filter: blur(3px); }
+.saved-address-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.saved-address-header h2 {
+  margin: 0;
+  color: #244734;
+  font: 500 clamp(27px, 3.2vw, 39px)/1.1 Georgia, serif;
+  letter-spacing: -.045em;
+}
+.saved-address-header-actions { display: flex; align-items: center; gap: 8px; }
+.saved-address-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d3dacb;
+  border-radius: 50%;
+  background: #f4f2e8;
+  color: #455d47;
+  cursor: pointer;
+}
+.saved-address-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 41px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #315b40;
+  color: #fffaf0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.saved-address-primary:hover { background: #244b32; }
+.saved-address-cards { display: grid; gap: 12px; }
+.saved-address-card {
+  padding: clamp(15px, 2vw, 23px);
+  border: 1px solid #d7dfd0;
+  border-radius: 13px;
+  background: #fffdf7;
+  box-shadow: 0 4px 12px #43513b0b;
+}
+.saved-address-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  color: #3c6046;
+}
+.saved-address-card-title h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.saved-address-card-title span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e2ecd9;
+  color: #426343;
+  font-size: 11px;
+  font-weight: 700;
+}
+.saved-address-card p { margin: 3px 0; color: #5b6859; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.saved-address-card-actions,
+.saved-address-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e4d8;
+}
+.saved-address-card-actions button,
+.saved-address-confirm button,
+.saved-address-form-actions > button:not(.saved-address-primary) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 2px;
+  border: 0;
+  background: transparent;
+  color: #365b40;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.saved-address-card-actions .saved-address-delete { color: #a64c39; }
+.saved-address-default,
+.saved-address-card-actions .saved-address-make-default {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid #c9d8c5;
+  border-radius: 7px;
+  color: #456749;
+  font-size: 11px;
+  font-weight: 700;
+}
+.saved-address-empty { margin: 0; color: #687264; font-size: 14px; }
+.saved-address-confirm span { margin-right: auto; font-size: 13px; }
+.saved-address-confirm button:last-child { color: #a64c39; }
+.saved-address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.saved-address-fields label {
+  display: grid;
+  gap: 5px;
+  color: #52624f;
+  font-size: 12px;
+  font-weight: 650;
+}
+.saved-address-fields .address-field-wide { grid-column: 1 / -1; }
+.saved-address-fields input {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #d3d9cb;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #304635;
+  font-size: 14px;
+}
+.saved-address-fields input:focus { outline: 2px solid #819c7b; outline-offset: 1px; }
+.saved-address-default-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 17px 0;
+  color: #52624f;
+  font-size: 13px;
+}
+.saved-address-default-check input { accent-color: #315b40; }
+.saved-address-form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 15px; }
+@media (max-width: 520px) {
+  .saved-address-header { flex-wrap: wrap; }
+  .saved-address-header-actions { margin-left: auto; }
+  .saved-address-fields { grid-template-columns: 1fr; }
+  .saved-address-fields .address-field-wide { grid-column: auto; }
+}

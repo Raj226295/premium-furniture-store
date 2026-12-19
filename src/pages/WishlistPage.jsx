@@ -3,7 +3,25 @@ import { ArrowRight, Heart } from 'lucide-react'
 import { products } from '../data/products'
 import { useShop } from '../hooks/useShop'
 import { ProductCard } from '../components/product/ProductCard'
-import { PageIntro } from '../components/common/PageIntro'
 import { EmptyState } from '../components/common/EmptyState'
+import './WishlistPage.css'
 
-export function WishlistPage() { const { wishlist } = useShop(); const saved = wishlist.map((item) => products.find((product) => product.id === item.id)).filter(Boolean); return <><PageIntro eyebrow="SAVED FOR LATER" title={<>A few things<br /><em>you love.</em></>} copy="Keep the pieces you are still thinking about close by." /><section className="wishlist-content">{saved.length ? <div className="product-grid">{saved.map((product, i) => <ProductCard product={product} index={i} key={product.id} />)}</div> : <EmptyState icon={<Heart />} title="No favorites just yet." copy="Save the pieces you love and find them here whenever you like." action={<Link className="button button-dark" to="/shop">Browse the collection <ArrowRight size={15} /></Link>} />}</section></> }
+export function WishlistPage() {
+  const { wishlist } = useShop()
+  const saved = wishlist.map((item) => products.find((product) => product.id === item.id)).filter(Boolean)
+
+  return <section className="wishlist-content wishlist-page">
+    <header className="wishlist-heading">
+      <div>
+        <h1>Wishlist</h1>
+        <p>Your saved furniture and décor.</p>
+      </div>
+      <span className="wishlist-count"><Heart size={16} aria-hidden="true" /> {saved.length} {saved.length === 1 ? 'item' : 'items'}</span>
+    </header>
+    {saved.length ? <div className="product-grid">
+      {saved.map((product, index) => <ProductCard product={product} index={index} key={product.id} />)}
+    </div> : <EmptyState icon={<Heart aria-hidden="true" />} title="Your wishlist is empty"
+      copy="Save your favorite pieces using the heart on any product."
+      action={<Link className="button button-dark" to="/shop">Browse the collection <ArrowRight size={15} /></Link>} />}
+  </section>
+}

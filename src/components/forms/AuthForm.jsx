@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react'
 import { FormField } from '../common/FormField'
 import livingRoomImage from '../../assets/modern-living-hero.png'
+import { useShop } from '../../hooks/useShop'
 
 export function AuthForm({ eyebrow, title, copy, done, setDone, submitLabel, success, linkText, linkLabel, linkTo, register = false, loginVisual = false }) {
   const [showPassword, setShowPassword] = useState(false)
   const [googleNotice, setGoogleNotice] = useState('')
+  const { signIn } = useShop()
+  const navigate = useNavigate()
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -16,6 +19,12 @@ export function AuthForm({ eyebrow, title, copy, done, setDone, submitLabel, suc
       const confirmation = form.elements.namedItem('confirmPassword')
       confirmation.setCustomValidity(password.value === confirmation.value ? '' : 'Passwords must match.')
       if (!form.reportValidity()) return
+    }
+    if (loginVisual) {
+      const data = new FormData(form)
+      signIn({ identifier: String(data.get('email')).trim(), name: register ? String(data.get('name')).trim() : '' })
+      navigate('/profile', { replace: true })
+      return
     }
     setDone(true)
   }

@@ -1,0 +1,13 @@
+.catalog-page .shop-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
+  gap: clamp(20px, 2.5vw, 40px);
+  align-items: start;
+}
+
+.catalog-page .shop-results { min-width: 0; }
+.catalog-result-count { margin: 0 0 14px; color: #657261; font-size: 13px; font-weight: 600; }
+
+@media (max-width: 800px) {
+  .catalog-page .shop-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}

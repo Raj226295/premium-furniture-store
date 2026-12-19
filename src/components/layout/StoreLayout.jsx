@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Award, ChevronDown, Heart, Mail, MapPin, Menu, Phone, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react'
 import { useShop } from '../../hooks/useShop'
-import { categories } from '../../data/products'
+import { CollectionMenu } from './CollectionMenu'
 import { ButtonRipple } from '../common/ButtonRipple'
 import brandLogo from '../../assets/hearth-form-logo.png'
 import { useScrollReveal } from '../../hooks/useScrollReveal'
@@ -13,8 +13,9 @@ export function StoreLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [collectionsOpen, setCollectionsOpen] = useState(false)
   const collectionCloseTimer = useRef(null)
+  const collectionToggleRef = useRef(null)
   const [search, setSearch] = useState('')
-  const { cartCount, wishlist } = useShop()
+  const { cartCount, wishlist, profile } = useShop()
   const location = useLocation()
   const revealRef = useScrollReveal(location.pathname)
   const navigate = useNavigate()
@@ -40,16 +41,21 @@ export function StoreLayout() {
   return <div className="storefront" ref={revealRef}>
     <ButtonRipple />
     <div className="announcement"><span>A softer way to live, made for real life.</span><Link to="/shop">Explore the collection <ArrowRight size={13} /></Link></div>
-    <header className={`site-header ${location.pathname === '/' ? 'site-header-over-hero' : ''}`}>
+    <header className={`site-header ${location.pathname === '/' ? 'site-header-over-hero' : ''}`} onKeyDown={(event) => {
+      if (event.key === 'Escape' && collectionsOpen) {
+        collectionToggleRef.current?.focus()
+        closeCollections()
+      }
+    }}>
       <Link className="brand-logo-link" to="/" aria-label="Hearth & Form home"><img className="brand-logo" src={brandLogo} alt="Hearth & Form" /></Link>
       <nav id="primary-navigation" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
         {navItems.map(([label, href]) => label === 'Collections' ? <div className={`nav-collection ${collectionsOpen ? 'is-open' : ''}`} key={label} onMouseEnter={openCollectionsOnHover} onMouseLeave={scheduleCollectionsClose} onFocus={(event) => { if (event.target.matches(':focus-visible')) openCollections() }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) scheduleCollectionsClose() }}>
-          <div className="nav-collection-trigger"><NavLink to={href} onClick={closeCollections}>{label}</NavLink><button className="collection-toggle" type="button" aria-label="Show collections" aria-expanded={collectionsOpen} onClick={() => { window.clearTimeout(collectionCloseTimer.current); setCollectionsOpen((open) => !open) }}><ChevronDown size={14} /></button></div>
+          <div className="nav-collection-trigger"><NavLink to={href} onClick={closeCollections}>{label}</NavLink><button ref={collectionToggleRef} className="collection-toggle" type="button" aria-label="Show collections" aria-expanded={collectionsOpen} onClick={() => { window.clearTimeout(collectionCloseTimer.current); setCollectionsOpen((open) => !open) }}><ChevronDown size={14} /></button></div>
           <div className="collection-mega-menu collection-mega-menu-mobile" aria-label="Shop by collection" aria-hidden={!collectionsOpen} onMouseEnter={openCollectionsOnHover} onMouseLeave={scheduleCollectionsClose}><CollectionMenu onNavigate={closeCollections} /></div>
         </div> : <NavLink key={label} to={href} end={href === '/'} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}
         <div className="mobile-nav-extra"><NavLink to="/track-order" onClick={() => setMenuOpen(false)}>Track order</NavLink><NavLink to="/contact" onClick={() => setMenuOpen(false)}>Contact</NavLink></div>
       </nav>
-      <div className="header-right"><form className="header-search" role="search" onSubmit={(event) => { event.preventDefault(); navigate(`/shop${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ''}`) }}><Search size={19} /><input aria-label="Search the collection" placeholder="Search..." value={search} onChange={(event) => setSearch(event.target.value)} /></form><div className="header-actions"><Link className="icon-button" to="/login" aria-label="Account"><UserRound size={21} /></Link><Link className="icon-button" to="/wishlist" aria-label={`Wishlist, ${wishlist.length} items`}><Heart size={21} /><span className="count-badge">{wishlist.length}</span></Link><Link className="icon-button bag-link" to="/cart" aria-label={`Shopping bag, ${cartCount} items`}><ShoppingBag size={21} /><span className="count-badge">{cartCount}</span></Link></div><button className="icon-button menu-trigger" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button></div>
+      <div className="header-right"><form className="header-search" role="search" onSubmit={(event) => { event.preventDefault(); navigate(`/shop${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ''}`) }}><Search size={19} /><input aria-label="Search the collection" placeholder="Search..." value={search} onChange={(event) => setSearch(event.target.value)} /></form><div className="header-actions"><Link className="icon-button account-link" to={profile ? "/profile" : "/login"} aria-label={profile ? "Your profile" : "Account"}><UserRound size={21} />{profile && <span className="account-link-name">{profile.name}</span>}</Link><Link className="icon-button" to="/wishlist" aria-label={`Wishlist, ${wishlist.length} items`}><Heart size={21} /><span className="count-badge">{wishlist.length}</span></Link><Link className="icon-button bag-link" to="/cart" aria-label={`Shopping bag, ${cartCount} items`}><ShoppingBag size={21} /><span className="count-badge">{cartCount}</span></Link></div><button className="icon-button menu-trigger" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button></div>
       <div className={`collection-mega-menu collection-mega-menu-desktop ${collectionsOpen ? 'is-visible' : ''}`} aria-label="Shop by collection" aria-hidden={!collectionsOpen} onMouseEnter={openCollectionsOnHover} onMouseLeave={scheduleCollectionsClose} onFocus={openCollections} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) scheduleCollectionsClose() }}><CollectionMenu onNavigate={closeCollections} /></div>
     </header>
     <main><Outlet /></main>
@@ -67,13 +73,6 @@ export function StoreLayout() {
       <div className="footer-assurances"><span className="footer-copyright"><span>© 2026 Sajawat Niketan. All Rights Reserved.</span><span>Powered by <a href="https://pkbusinesssolution.in/" target="_blank" rel="noreferrer">P.K Business Solution</a></span></span><Link to="/help"><ShieldCheck /><span>Secure demo checkout</span></Link><Link to="/help"><Truck /><span>Delivery information</span></Link><Link to="/help"><Award /><span>Returns &amp; support</span></Link></div>
     </footer>
   </div>
-}
-
-function CollectionMenu({ onNavigate }) {
-  return <>
-    <div className="collection-mega-heading"><span className="small-label">FIND YOUR ROOM</span><Link to="/shop" onClick={onNavigate}>View all pieces <ArrowRight size={14} /></Link></div>
-    <div className="collection-mega-grid">{categories.map((category) => <Link className="collection-mega-item" to={`/shop?category=${encodeURIComponent(category.name)}`} key={category.name} onClick={onNavigate}><img src={category.image} alt="" /><span><strong>{category.name}</strong><small>{category.note}</small></span><ArrowRight className="collection-mega-arrow" size={14} /></Link>)}</div>
-  </>
 }
 
 function WhatsAppIcon() {

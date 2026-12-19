@@ -10,13 +10,13 @@ import { PaymentDetails } from '../components/forms/PaymentDetails'
 const formatAddress = ({ street, landmark, city, postalCode, state }) => [street, landmark && `Near ${landmark}`, [city, postalCode].filter(Boolean).join(' - '), state].filter(Boolean).join(', ')
 
 export function CheckoutPage() {
-  const { cart, clearCart } = useShop()
+  const { cart, clearCart, profile, updateProfile } = useShop()
   const location = useLocation()
   const navigate = useNavigate()
   const [complete, setComplete] = useState(false)
-  const [addressType, setAddressType] = useState('home')
+  const [addressType, setAddressType] = useState(() => profile ? profile.defaultAddressId || profile.addresses?.[0]?.id || '' : 'home')
   const [editingAddress, setEditingAddress] = useState(null)
-  const [savedAddresses, setSavedAddresses] = useState([
+  const [savedAddresses, setSavedAddresses] = useState(() => profile ? profile.addresses || [] : [
     { id: 'home', label: 'Home', recipient: 'Demo Customer', street: 'Gulabbagh', landmark: 'Sanoli Chowk', city: 'Purnia', state: 'Bihar', postalCode: '854301', address: 'Gulabbagh, Near Sanoli Chowk, Purnia - 854301, Bihar' },
     { id: 'work', label: 'Work', recipient: 'Demo Customer', street: 'Bhatta Bazar', landmark: '', city: 'Purnia', state: 'Bihar', postalCode: '854301', address: 'Bhatta Bazar, Purnia - 854301, Bihar' },
   ])
@@ -36,8 +36,10 @@ export function CheckoutPage() {
     if (invalidField) { invalidField.reportValidity(); return }
     const values = Object.fromEntries([...modal.querySelectorAll('input[name]')].map((input) => [input.name, input.value]))
     const id = editingAddress === 'new' ? `address-${Date.now()}` : editingAddress
-    const updated = { id, ...values, address: formatAddress(values) }
-    setSavedAddresses((existing) => editingAddress === 'new' ? [...existing, updated] : existing.map((entry) => entry.id === id ? updated : entry))
+    const updated = { ...savedAddresses.find((entry) => entry.id === id), id, ...values, address: formatAddress(values) }
+    const addresses = editingAddress === 'new' ? [...savedAddresses, updated] : savedAddresses.map((entry) => entry.id === id ? updated : entry)
+    setSavedAddresses(addresses)
+    if (profile) updateProfile({ addresses })
     setAddressType(id)
     setEditingAddress(null)
   }
