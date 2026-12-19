@@ -20,10 +20,13 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { OrdersPage } from './pages/OrdersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { AdminPage } from './pages/AdminPage'
 import './App.css'
 
 export default function App() {
-  return <ShopProvider><BrowserRouter><Routes><Route element={<StoreLayout />}>
+  return <ShopProvider><BrowserRouter><Routes>
+    <Route path="/admin/*" element={<AdminPage />} />
+    <Route element={<StoreLayout />}>
     <Route index element={<HomePage />} />
     <Route path="shop" element={<CollectionsPage />} />
     <Route path="product/:id" element={<ProductPage />} />

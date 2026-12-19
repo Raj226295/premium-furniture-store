@@ -1,6 +1,6 @@
 const image = (id, width = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`
 
-export const products = [
+const defaultProducts = [
   { id: 'linen-sofa', name: 'Sunday Linen Sofa', category: 'Living room', price: 189000, oldPrice: 219000, rating: 4.9, tag: 'Bestseller', image: image('photo-1555041469-a586c61ea9bc'), gallery: [image('photo-1555041469-a586c61ea9bc'), image('photo-1550254478-ead40cc54513'), image('photo-1550581190-9c1c48d21d6c'), image('photo-1600210492486-724fe5c67fb0'), image('photo-1600607687939-ce8a6c25118c')], finishOptions: ['Forest Green', 'Natural Linen', 'Pebble Grey', 'Midnight Blue', 'Oxblood', 'Ochre'], finishImages: { 'Forest Green': image('photo-1555041469-a586c61ea9bc') }, variants: [{ id: '1-seater', label: '1 Seater', price: 74000 }, { id: '2-seater', label: '2 Seater', price: 129000 }, { id: '3-seater', label: '3 Seater', price: 189000, oldPrice: 219000 }, { id: 'l-shape', label: 'L-Shape', price: 279000 }], detail: 'A generous, low-slung sofa with relaxed linen upholstery and a solid oak frame.' },
   { id: 'arc-floor-lamp', name: 'Arc Floor Lamp', category: 'Lighting', price: 38500, oldPrice: 44000, rating: 4.8, tag: 'Save 12%', image: image('photo-1507473885765-e6ed057f782c'), detail: 'A sculptural reading light in brushed brass with a softly diffused shade.' },
   { id: 'oak-coffee-table', name: 'Forma Coffee Table', category: 'Living room', price: 62000, rating: 4.7, tag: 'New', image: image('photo-1499933374294-4584851497cc'), detail: 'A quietly architectural coffee table crafted from solid, light-finished oak.' },
@@ -29,6 +29,11 @@ export const products = [
   { id: 'atelier-bookcase', name: 'Atelier Open Bookcase', category: 'Office', price: 73500, rating: 4.7, image: image('photo-1600585154340-be6161a56a0c'), detail: 'An open shelving piece for books, objects, and a more personal workspace.' },
   { id: 'clay-table-lamp', name: 'Clay Sculpted Table Lamp', category: 'Lighting', price: 18900, rating: 4.6, image: image('photo-1558997519-83ea9252edf8'), detail: 'A softly sculpted lamp with a warm glow for a bedside table or reading corner.' },
 ]
+
+// Admin catalog edits are stored locally for this frontend demo and loaded on the next visit.
+let savedCatalog = null
+try { savedCatalog = typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem('sajawat-admin-products') || 'null') : null } catch { savedCatalog = null }
+export const products = Array.isArray(savedCatalog) && savedCatalog.length ? savedCatalog : defaultProducts
 
 export const categories = [
   { name: 'Living room', count: `${products.filter((product) => product.category === 'Living room').length} pieces`, image: image('photo-1600210492486-724fe5c67fb0', 1000), note: 'Gather, linger, unwind' },

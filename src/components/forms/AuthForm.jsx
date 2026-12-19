@@ -4,6 +4,7 @@ import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail, Phone, ShieldCheck, 
 import { FormField } from '../common/FormField'
 import livingRoomImage from '../../assets/modern-living-hero.png'
 import { useShop } from '../../hooks/useShop'
+import { isAdminCredential, startAdminSession } from '../../auth/adminAuth'
 
 export function AuthForm({ eyebrow, title, copy, done, setDone, submitLabel, success, linkText, linkLabel, linkTo, register = false, loginVisual = false }) {
   const [showPassword, setShowPassword] = useState(false)
@@ -23,8 +24,15 @@ export function AuthForm({ eyebrow, title, copy, done, setDone, submitLabel, suc
     }
     if (loginVisual) {
       const data = new FormData(form)
+      const identifier = String(data.get('email')).trim()
+      const password = String(data.get('password'))
+      if (!register && isAdminCredential(identifier, password)) {
+        startAdminSession()
+        navigate('/admin', { replace: true })
+        return
+      }
       signIn({
-        identifier: String(data.get('email')).trim(),
+        identifier,
         name: register ? String(data.get('name')).trim() : '',
         phone: register ? String(data.get('phone')).trim() : '',
       })

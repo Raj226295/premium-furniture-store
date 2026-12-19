@@ -9,19 +9,22 @@ const messages = [
   { text: 'Track your order anytime', Icon: PackageCheck },
 ]
 
-function MessageGroup() {
+function MessageGroup({ items = messages }) {
   return <div className="announcement-group">
-    {messages.map(({ text, Icon }) => <span className="announcement-item" key={text}>
+    {items.map(({ text, Icon }) => <span className="announcement-item" key={text}>
       <Icon size={14} strokeWidth={1.8} />{text}
     </span>)}
   </div>
 }
 
 export function AnnouncementTicker() {
+  let customAnnouncement = ''
+  try { customAnnouncement = JSON.parse(localStorage.getItem('sajawat-site-content') || '{}').announcement || '' } catch { /* Use the default ribbon messages. */ }
+  const ribbonMessages = customAnnouncement ? [{ text: customAnnouncement, Icon: BadgeCheck }, ...messages] : messages
   return <div className="announcement">
-    <p className="announcement-sr-only">{messages.map(({ text }) => text).join('. ')}</p>
+    <p className="announcement-sr-only">{ribbonMessages.map(({ text }) => text).join('. ')}</p>
     <div className="announcement-marquee" aria-hidden="true">
-      <div className="announcement-track"><MessageGroup /><MessageGroup /></div>
+      <div className="announcement-track"><MessageGroup items={ribbonMessages} /><MessageGroup items={ribbonMessages} /></div>
     </div>
   </div>
 }
