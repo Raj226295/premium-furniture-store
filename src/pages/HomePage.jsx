@@ -16,7 +16,7 @@ export function HomePage() {
   const featured = products.slice(0, 8)
 
   return <>
-    <section className="home-hero" style={{ backgroundImage: `url(${furnitureHero})` }}><div className="hero-shade" /><div className="hero-copy"><span className="hero-kicker">DESIGNED FOR MODERN LIVING</span><h1>ELEVATE YOUR SPACE</h1><p>Discover Timeless Furniture &amp; Elegant Home Décor</p><Link className="button button-clay" to="/shop">EXPLORE COLLECTIONS</Link></div><div className="hero-caption"><span>HEARTH &amp; FORM · THOUGHTFUL LIVING</span><ArrowDown size={16} /></div></section>
+    <section className="home-hero"><img className="home-hero-image" src={furnitureHero} alt="" fetchPriority="high" /><div className="hero-shade" /><div className="hero-copy"><span className="hero-kicker">DESIGNED FOR MODERN LIVING</span><h1>ELEVATE YOUR SPACE</h1><p>Discover Timeless Furniture &amp; Elegant Home Décor</p><Link className="button button-clay" to="/shop">EXPLORE COLLECTIONS</Link></div><div className="hero-caption"><span>HEARTH &amp; FORM · THOUGHTFUL LIVING</span><ArrowDown size={16} /></div></section>
     <BenefitsCarousel />
     <StoreHighlights />
     <CategoryBanners />

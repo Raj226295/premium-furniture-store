@@ -51,10 +51,11 @@
 }
 
 @media (max-width: 540px) {
-  .floating-support { right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); gap: 7px; }
-  .floating-support-link { width: 166px; min-height: 44px; grid-template-columns: 21px 1fr 30px; gap: 8px; padding-left: 12px; font-size: 12px; }
-  .floating-support-link i { width: 30px; height: 30px; }
-  .floating-support-link > svg { width: 19px; height: 19px; }
+  .floating-support { right: max(12px, env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  .floating-support-link { width: 44px; min-width: 44px; height: 44px; min-height: 44px; display: grid; grid-template-columns: 1fr; place-items: center; gap: 0; padding: 0; border-radius: 50%; }
+  .floating-support-link > span,
+  .floating-support-link > i { display: none; }
+  .floating-support-link > svg { width: 21px; height: 21px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -51,7 +51,10 @@
     outline-offset: 2px;
   }
 
-  .mobile-bottom-nav-icon { position: relative; display: grid; place-items: center; width: 24px; height: 22px; }
+  .mobile-bottom-nav-icon { position: relative; display: grid; place-items: center; width: 24px; height: 22px; color: #171916; }
+  .mobile-bottom-nav-icon svg { display: block; width: 19px; height: 19px; overflow: visible; fill: currentColor; stroke: none; }
+  .mobile-bottom-nav-icon .is-grid-icon { fill: none; stroke: currentColor; stroke-width: 1.65; }
+  .mobile-bottom-nav-icon .mobile-nav-icon-handle { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
   .mobile-bottom-nav-label { overflow: hidden; max-width: 100%; font: 600 10px/1.1 'DM Sans', sans-serif; letter-spacing: .005em; text-overflow: ellipsis; white-space: nowrap; }
   .mobile-bottom-nav-badge { position: absolute; top: -5px; right: -8px; min-width: 14px; height: 14px; padding: 0 3px; border: 1.5px solid #faf9f5; border-radius: 8px; background: #bb8169; color: white; font: 700 8px/11px 'DM Sans', sans-serif; text-align: center; }
 
