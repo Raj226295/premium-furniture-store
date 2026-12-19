@@ -60,7 +60,7 @@ function PriceSlider({ params, updateParams }) {
   </div>
 }
 
-export function CatalogFilters({ params, updateParams }) {
+export function CatalogFilters({ params, updateParams, sort, onSortChange }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const activeCount = filterKeys.reduce((count, key) => count + params.getAll(key).length, 0)
   const setSingle = (key, value) => updateParams((next) => {
@@ -86,6 +86,17 @@ export function CatalogFilters({ params, updateParams }) {
       <div className="catalog-filter-heading"><h2><SlidersHorizontal size={18} /> Filters</h2>
         {activeCount > 0 && <button type="button" onClick={clear}><RotateCcw size={13} /> Clear</button>}
       </div>
+      <FilterGroup title="Sort by">
+        <label className="catalog-sort-control" htmlFor="sort-products">Sort products
+          <select id="sort-products" value={sort} onChange={(event) => onSortChange(event.target.value)}>
+            <option value="featured">Featured</option>
+            <option value="price-low">Price: low to high</option>
+            <option value="price-high">Price: high to low</option>
+            <option value="rating">Top rated</option>
+            <option value="newest">Newest</option>
+          </select>
+        </label>
+      </FilterGroup>
       <FilterGroup title="Price range" initiallyOpen>
         <PriceSlider key={`${params.get('category')}-${params.get('collection')}-${params.get('min')}-${params.get('max')}`}
           params={params} updateParams={updateParams} />

@@ -30,13 +30,20 @@ export function ShopProvider({ children }) {
     cart,
     wishlist,
     profile,
-    signIn: ({ identifier, name }) => {
+    signIn: ({ identifier, name, phone }) => {
       const accountId = `account:${identifier.trim().toLowerCase()}`
       let saved
       try { saved = JSON.parse(sessionStorage.getItem('sajawat-demo-profiles') || '{}')[accountId] } catch { saved = null }
       const displayName = name?.trim() || (identifier.includes('@')
         ? identifier.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Customer')
-      setProfile(saved || { accountId, name: displayName || 'Customer', email: identifier.includes('@') ? identifier : '', phone: identifier.includes('@') ? '' : identifier, addresses: [] })
+      setProfile({
+        ...(saved || {}),
+        accountId,
+        name: name?.trim() || saved?.name || displayName || 'Customer',
+        email: identifier.includes('@') ? identifier : (saved?.email || ''),
+        phone: phone?.trim() || saved?.phone || (identifier.includes('@') ? '' : identifier),
+        addresses: saved?.addresses || [],
+      })
     },
     signOut: () => setProfile(null),
     updateProfile: (changes) => setProfile((current) => current ? { ...current, ...changes } : current),

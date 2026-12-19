@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ChevronRight, Heart, Package, Search, SlidersHorizontal, Star, X } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, CircleCheck, Heart, Package, PackageCheck, Search, ShieldCheck, SlidersHorizontal, Star, Truck, X } from 'lucide-react'
 import { useShop } from '../hooks/useShop'
 import { readOrders } from '../data/orderHistory'
 import { formatPrice } from '../data/products'
@@ -9,16 +9,30 @@ import { HomePage } from './HomePage'
 import './OrdersPage.css'
 
 const dateLabel = (date) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+const formatTotal = (items) => items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+
+function orderProgress(order) {
+  const days = Math.max(0, Math.floor((Date.now() - order.createdAt) / 86_400_000))
+  const current = Math.min(3, days)
+  const steps = [
+    { label: 'Order placed', Icon: Check, at: order.createdAt },
+    { label: 'Packed', Icon: PackageCheck, at: order.createdAt + 86_400_000 },
+    { label: 'Shipped', Icon: Truck, at: order.createdAt + 2 * 86_400_000 },
+    { label: 'Delivered', Icon: CircleCheck, at: order.createdAt + 4 * 86_400_000 },
+  ]
+  return { current, steps }
+}
 
 export function OrdersPage() {
   const { profile } = useShop()
   const navigate = useNavigate()
+  const location = useLocation()
   const dialog = useRef(null)
   const [orders] = useState(() => readOrders(profile))
   const [query, setQuery] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
   const [sort, setSort] = useState('newest')
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useState(() => location.state?.orderId || null)
   const selected = orders.find((order) => order.id === selectedId)
   const close = () => navigate(profile ? '/profile' : '/', { replace: true })
 
@@ -52,14 +66,42 @@ export function OrdersPage() {
         </header>
         {selected ? <div className="orders-details">
           <button className="orders-back" type="button" onClick={() => setSelectedId(null)}><ArrowLeft size={17} /> All orders</button>
-          <div className="orders-detail-meta"><span className="orders-status">Demo confirmed</span><span>{dateLabel(selected.createdAt)}</span></div>
-          {selected.items.map((item, index) => <div className="orders-detail-item" key={index}>
-            <Link to={`/product/${item.id}`}><img src={item.image} alt={item.name} /></Link>
-            <div><Link to={`/product/${item.id}`}>{item.name}</Link>
-              <p>{[item.selectedStyle, item.selectedFinish, `Qty: ${item.quantity}`].filter(Boolean).join(' · ')}</p></div>
-            <strong>{formatPrice(item.unitPrice * item.quantity)}</strong>
-          </div>)}
-          <div className="orders-total"><span>Total</span><strong>{formatPrice(selected.total)}</strong></div>
+          <div className="orders-detail-grid">
+            <div className="orders-detail-main">
+              <section className="orders-panel orders-product-panel" aria-label="Ordered products">
+                {selected.items.map((item, index) => <div className="orders-detail-item" key={index}>
+                  <Link to={`/product/${item.id}`}><img src={item.image} alt={item.name} /></Link>
+                  <div><Link to={`/product/${item.id}`}>{item.name}</Link>
+                    <p>{[item.selectedStyle, item.selectedFinish, `Qty: ${item.quantity}`].filter(Boolean).join(' · ')}</p></div>
+                  <strong>{formatPrice(item.unitPrice * item.quantity)}</strong>
+                </div>)}
+                <div className="orders-detail-meta"><CalendarDays size={16} /><span>Placed on {dateLabel(selected.createdAt)}</span></div>
+              </section>
+              <section className="orders-panel orders-timeline-panel" aria-label="Order timeline">
+                {(() => {
+                  const { current, steps } = orderProgress(selected)
+                  return <>
+                    <div className="orders-timeline-heading"><span className="orders-timeline-check"><Check size={21} /></span><div><h2>{steps[current].label}</h2><p>{current === 3 ? 'Your order has arrived.' : 'We’re taking care of your order.'}</p></div></div>
+                    <ol className="orders-timeline">{steps.map(({ label, Icon, at }, index) => <li className={index <= current ? 'is-complete' : ''} key={label}>
+                      <span className="orders-timeline-node"><Icon size={16} /></span>
+                      <strong>{label}</strong><time dateTime={new Date(at).toISOString()}>{dateLabel(at)}</time>
+                    </li>)}</ol>
+                  </>
+                })()}
+              </section>
+              <div className="orders-actions">
+                <Link to="/contact"><ShieldCheck size={18} /> Contact support</Link>
+                <Link to={`/product/${selected.items[0].id}?review=1`}><Star size={18} /> Write a review</Link>
+              </div>
+            </div>
+            <aside className="orders-panel orders-price-panel"><h2>Price details</h2>
+              <div><span>Payment method</span><strong>{selected.paymentMethod || 'UPI'}</strong></div>
+              <div><span>Product price</span><strong>{formatPrice(formatTotal(selected.items))}</strong></div>
+              <div><span>Delivery</span><strong>{selected.deliveryFee ? formatPrice(selected.deliveryFee) : 'Free'}</strong></div>
+              {selected.handlingFee > 0 && <div><span>Handling</span><strong>{formatPrice(selected.handlingFee)}</strong></div>}
+              <div className="orders-grand-total"><span>Total paid</span><strong>{formatPrice(selected.total)}</strong></div>
+            </aside>
+          </div>
         </div> : <>
           <div className="orders-tools">
             <label className="orders-search"><Search size={19} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search order or product" aria-label="Search orders" /></label>
@@ -77,11 +119,11 @@ export function OrdersPage() {
                   <b>{formatPrice(order.total)}</b></span>
                 <ChevronRight size={20} />
               </button>
-              <div className="orders-card-footer"><span className="orders-status">{order.status}</span>
+              <div className="orders-card-footer"><span className="orders-status">{orderProgress(order).steps[orderProgress(order).current].label}</span>
                 <Link to={`/product/${order.items[0].id}?review=1`}><Star size={15} /> Write a review</Link></div>
             </article>) : <div className="orders-empty">
               <Package size={32} /><h2>{query ? 'No matching orders' : 'No orders yet'}</h2>
-              <p>{query ? 'Try a different order number or product name.' : 'Your completed demo checkouts will appear here.'}</p>
+              <p>{query ? 'Try a different order number or product name.' : 'Your orders will appear here.'}</p>
               {query ? <button type="button" onClick={() => setQuery('')}>Clear search</button> : <Link to="/shop">Explore collections <ArrowRight size={16} /></Link>}
             </div>}
           </div>

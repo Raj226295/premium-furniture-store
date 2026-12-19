@@ -7,6 +7,10 @@ import { ProductPage } from './pages/ProductPage'
 import { AboutPage } from './pages/AboutPage'
 import { ContactPage } from './pages/ContactPage'
 import { HelpPage } from './pages/HelpPage'
+import { ReturnsPolicyPage } from './pages/ReturnsPolicyPage'
+import { ShippingPolicyPage } from './pages/ShippingPolicyPage'
+import { TermsPage } from './pages/TermsPage'
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
 import { TrackOrderPage } from './pages/TrackOrderPage'
 import { CartPage } from './pages/CartPage'
 import { WishlistPage } from './pages/WishlistPage'
@@ -26,6 +30,10 @@ export default function App() {
     <Route path="about" element={<AboutPage />} />
     <Route path="contact" element={<ContactPage />} />
     <Route path="help" element={<HelpPage />} />
+    <Route path="returns" element={<ReturnsPolicyPage />} />
+    <Route path="shipping" element={<ShippingPolicyPage />} />
+    <Route path="terms" element={<TermsPage />} />
+    <Route path="privacy" element={<PrivacyPolicyPage />} />
     <Route path="track-order" element={<TrackOrderPage />} />
     <Route path="cart" element={<CartPage />} />
     <Route path="wishlist" element={<WishlistPage />} />

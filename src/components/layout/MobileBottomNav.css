@@ -1,0 +1,67 @@
+.mobile-bottom-nav { display: none; }
+
+@media (max-width: 700px) {
+  .storefront {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+    overflow-x: clip;
+  }
+
+  .storefront > main { min-width: 0; }
+  .storefront img, .storefront video, .storefront iframe { max-width: 100%; }
+  .storefront input, .storefront select, .storefront textarea { max-width: 100%; }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    z-index: 40;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: 66px;
+    padding: 7px max(10px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left));
+    border-top: 1px solid rgba(40, 75, 64, .12);
+    background: rgba(250, 249, 245, .97);
+    box-shadow: 0 -8px 28px rgba(29, 44, 35, .09);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .mobile-bottom-nav-link {
+    position: relative;
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 12px;
+    color: #72776e;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color .18s ease, background-color .18s ease;
+  }
+
+  .mobile-bottom-nav-link.is-active {
+    color: #285943;
+    background: rgba(40, 89, 67, .075);
+  }
+
+  .mobile-bottom-nav-link:focus-visible {
+    outline: 2px solid #a78651;
+    outline-offset: 2px;
+  }
+
+  .mobile-bottom-nav-icon { position: relative; display: grid; place-items: center; width: 24px; height: 22px; }
+  .mobile-bottom-nav-label { overflow: hidden; max-width: 100%; font: 600 10px/1.1 'DM Sans', sans-serif; letter-spacing: .005em; text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-bottom-nav-badge { position: absolute; top: -5px; right: -8px; min-width: 14px; height: 14px; padding: 0 3px; border: 1.5px solid #faf9f5; border-radius: 8px; background: #bb8169; color: white; font: 700 8px/11px 'DM Sans', sans-serif; text-align: center; }
+
+  .floating-support { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 360px) {
+  .mobile-bottom-nav-label { font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bottom-nav-link { transition: none; }
+}

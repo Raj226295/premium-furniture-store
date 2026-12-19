@@ -195,7 +195,6 @@ export function PaymentDetails({ value, onChange, payableTotal, handlingFee }) {
   ]
   return <div className="payment-details-component" onInvalidCapture={(event) => { if (event.target.name === 'paymentTerms') setTermsError(true) }}>
     <div className="checkout-payment-heading"><h2><span><CreditCard/></span>Payment Details</h2><span className="checkout-secure-label"><ShieldCheck size={15}/>100% Secure &amp; Encrypted</span></div>
-    <p className="checkout-demo-alert"><LockKeyhole size={14}/> Demo checkout only. No payment is processed; use sample details only.</p>
     <div className="payment-accordion" role="radiogroup" aria-label="Payment method">
       {methods.map(({ value: method, title, subtitle, Icon, logos }) => {
         const expanded = value === method

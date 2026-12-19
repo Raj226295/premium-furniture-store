@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail, Phone, ShieldCheck, UserRound } from 'lucide-react'
 import { FormField } from '../common/FormField'
 import livingRoomImage from '../../assets/modern-living-hero.png'
 import { useShop } from '../../hooks/useShop'
@@ -10,6 +10,7 @@ export function AuthForm({ eyebrow, title, copy, done, setDone, submitLabel, suc
   const [googleNotice, setGoogleNotice] = useState('')
   const { signIn } = useShop()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -22,8 +23,15 @@ export function AuthForm({ eyebrow, title, copy, done, setDone, submitLabel, suc
     }
     if (loginVisual) {
       const data = new FormData(form)
-      signIn({ identifier: String(data.get('email')).trim(), name: register ? String(data.get('name')).trim() : '' })
-      navigate('/profile', { replace: true })
+      signIn({
+        identifier: String(data.get('email')).trim(),
+        name: register ? String(data.get('name')).trim() : '',
+        phone: register ? String(data.get('phone')).trim() : '',
+      })
+      navigate(location.state?.returnTo || '/profile', {
+        replace: true,
+        state: location.state?.returnState,
+      })
       return
     }
     setDone(true)
@@ -38,6 +46,7 @@ export function AuthForm({ eyebrow, title, copy, done, setDone, submitLabel, suc
           {!register && <p className="auth-login-intro">Access your account</p>}
           {register && <label className="auth-login-field"><UserRound aria-hidden="true" /><input type="text" name="name" placeholder="Your Name" aria-label="Your Name" autoComplete="name" required /></label>}
           <label className="auth-login-field"><Mail aria-hidden="true" /><input type={register ? 'email' : 'text'} name="email" placeholder={register ? 'Email Address' : 'Email or Mobile Number'} aria-label={register ? 'Email Address' : 'Email or Mobile Number'} autoComplete="username" required /></label>
+          {register && <label className="auth-login-field"><Phone aria-hidden="true" /><input type="tel" name="phone" placeholder="Mobile Number" aria-label="Mobile Number" autoComplete="tel" inputMode="tel" pattern="[+0-9()\\s-]{10,18}" title="Enter a valid mobile number" minLength={10} maxLength={18} required /></label>}
           <label className="auth-login-field"><LockKeyhole aria-hidden="true" /><input type={showPassword ? 'text' : 'password'} name="password" placeholder="Password" aria-label="Password" autoComplete={register ? 'new-password' : 'current-password'} minLength={8} required /><button className="auth-password-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff /> : <Eye />}</button></label>
           {register && <label className="auth-login-field"><LockKeyhole aria-hidden="true" /><input type="password" name="confirmPassword" placeholder="Confirm Password" aria-label="Confirm Password" autoComplete="new-password" minLength={8} required /></label>}
           {!register && <div className="auth-login-forgot"><a href="mailto:vardhansingh38@gmail.com?subject=Login%20assistance">Forgot Password?</a></div>}
@@ -45,7 +54,7 @@ export function AuthForm({ eyebrow, title, copy, done, setDone, submitLabel, suc
           {!register && <><div className="auth-login-divider"><span />or continue with<span /></div>
             <button className="auth-google-button" type="button" onClick={() => setGoogleNotice('Google sign-in is not connected yet. Please use email or mobile to continue.')}><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.51h6.44a5.5 5.5 0 0 1-2.39 3.61v2.94h3.87c2.26-2.08 3.57-5.15 3.57-8.79Z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.08 7.95-2.94l-3.87-2.94c-1.08.72-2.46 1.15-4.08 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.03A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.27 14.31a7.2 7.2 0 0 1 0-4.62V6.66H1.27a12 12 0 0 0 0 10.68l4-3.03Z"/><path fill="#EA4335" d="M12 4.73c1.77 0 3.36.61 4.61 1.82l3.45-3.45C17.95 1.16 15.24 0 12 0A12 12 0 0 0 1.27 6.66l4 3.03C6.22 6.84 8.87 4.73 12 4.73Z"/></svg>Continue with Google</button>
             {googleNotice && <p className="auth-google-notice" role="status">{googleNotice}</p>}</>}
-          <p className="auth-login-switch">{register ? 'Already have an account?' : 'Don’t have an account?'} <Link to={linkTo}>{register ? 'Login' : 'Sign Up'}</Link></p>
+          <p className="auth-login-switch">{register ? 'Already have an account?' : 'Don’t have an account?'} <Link to={linkTo} state={location.state}>{register ? 'Login' : 'Sign Up'}</Link></p>
         </form>}
       </div>
     </section>

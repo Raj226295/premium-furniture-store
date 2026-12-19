@@ -7,7 +7,7 @@ import { useShop } from '../../hooks/useShop'
 
 export function ProductCard({ product, index = 0, liftOnHover = false }) {
   const reduceMotion = useReducedMotion()
-  const { addToCart, toggleWishlist, isWishlisted } = useShop()
+  const { addToCart, toggleWishlist, isWishlisted, profile } = useShop()
   const navigate = useNavigate()
   const location = useLocation()
   const heartControls = useAnimationControls()
@@ -17,11 +17,16 @@ export function ProductCard({ product, index = 0, liftOnHover = false }) {
     ? Math.round((1 - product.price / product.oldPrice) * 100)
     : 0
   const buyNow = () => {
-    navigate('/checkout', { state: {
+    const checkoutState = {
       buyNowItem: { id: product.id, quantity: 1, unitPrice: product.price },
       backTo: location.pathname + location.search,
       backLabel: 'Back to shopping',
-    } })
+    }
+    if (!profile) {
+      navigate('/login', { state: { returnTo: '/checkout', returnState: checkoutState } })
+      return
+    }
+    navigate('/checkout', { state: checkoutState })
   }
   const handleWishlist = async () => {
     if (clickLock.current) return

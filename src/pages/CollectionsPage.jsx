@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowRight, ChevronDown, Search } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { products } from '../data/products'
 import { getProductCollection } from '../data/productCollections'
 import { facetKeys, getProductFacets } from '../data/productFacets'
@@ -47,27 +47,8 @@ export function CollectionsPage() {
   useEffect(() => setVisibleCount(12), [searchParams])
 
   return <section className="shop-content catalog-page">
-    <div className="shop-toolbar">
-      <div className="shop-search"><Search size={17} /><input value={query} placeholder="Search products" aria-label="Search products"
-        onChange={(event) => {
-          const value = event.target.value
-          setSearchParams((current) => {
-            const next = new URLSearchParams(current)
-            if (value) next.set('q', value)
-            else next.delete('q')
-            return next
-          }, { replace: true })
-        }} /></div>
-      <div className="shop-sort"><label htmlFor="sort-products">Sort by</label>
-        <select id="sort-products" value={sort} onChange={(event) => setSort(event.target.value)}>
-          <option value="featured">Featured</option><option value="price-low">Price: low to high</option>
-          <option value="price-high">Price: high to low</option><option value="rating">Top rated</option>
-          <option value="newest">Newest</option>
-        </select><ChevronDown size={14} />
-      </div>
-    </div>
     <div className="shop-layout">
-      <CatalogFilters params={searchParams} updateParams={updateParams} />
+      <CatalogFilters params={searchParams} updateParams={updateParams} sort={sort} onSortChange={setSort} />
       <div className="shop-results">
         <div className="catalog-result-count">{filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}</div>
         {filtered.length ? <>

@@ -7,12 +7,23 @@ export function readOrders(profile) {
   } catch { return [] }
 }
 
-export function saveDemoOrder(profile, items, total) {
+export function saveOrder(profile, items, total, charges = {}, paymentMethod = 'upi') {
+  const paymentLabels = {
+    upi: 'UPI',
+    card: 'Credit / Debit Card',
+    netbanking: 'Net Banking',
+    wallet: 'Wallet',
+    cod: 'Cash on Delivery',
+  }
   const order = {
     id: `SN-${Date.now().toString(36).toUpperCase()}`,
     createdAt: Date.now(),
-    status: 'Demo confirmed',
     total,
+    deliveryFee: charges.deliveryFee || 0,
+    handlingFee: charges.handlingFee || 0,
+    status: 'Order placed',
+    paymentMethod: paymentLabels[paymentMethod] || 'UPI',
+    paymentStatus: paymentMethod === 'cod' ? 'Pay on delivery' : 'Paid',
     items: items.map(({ id, product, quantity, unitPrice, selectedStyle, selectedFinish }) => ({
       id, name: product.name, image: product.image, quantity,
       unitPrice: unitPrice ?? product.price, selectedStyle, selectedFinish,

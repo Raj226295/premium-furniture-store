@@ -22,7 +22,7 @@ export function ProductPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const product = products.find((item) => item.id === id)
-  const { addToCart, toggleWishlist, isWishlisted } = useShop()
+  const { addToCart, toggleWishlist, isWishlisted, profile } = useShop()
   const [quantity, setQuantity] = useState(1)
   const [finish, setFinish] = useState(finishes[0])
   const [style, setStyle] = useState('')
@@ -127,11 +127,16 @@ export function ProductPage() {
     window.setTimeout(() => setAdded(false), 1800)
   }
   const buyNow = () => {
-    navigate('/checkout', { state: {
+    const checkoutState = {
       buyNowItem: { id: product.id, quantity, unitPrice: selectedPrice, selectedFinish: product.finishOptions?.length ? finish.name : '', selectedStyle: selectedVariant?.label || '' },
       backTo: `/product/${product.id}`,
       backLabel: 'Back to product',
-    } })
+    }
+    if (!profile) {
+      navigate('/login', { state: { returnTo: '/checkout', returnState: checkoutState } })
+      return
+    }
+    navigate('/checkout', { state: checkoutState })
   }
   const returnToPreviousPage = () => window.history.state?.idx > 0 ? navigate(-1) : navigate('/shop')
   const shareProduct = () => {
