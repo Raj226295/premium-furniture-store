@@ -137,3 +137,32 @@
   .collection-menu-type-links a { transition: none; }
   .collection-menu-room:hover { transform: none; }
 }
+
+@media (max-width: 900px) {
+  .main-nav .nav-collection { position: relative; width: 100%; max-width: 100%; min-width: 0; margin: 0; transform: none; }
+  .main-nav .collection-mega-menu-mobile,
+  .main-nav .nav-collection.is-open .collection-mega-menu-mobile {
+    position: static !important;
+    inset: auto !important;
+    left: auto !important;
+    right: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    box-sizing: border-box;
+  }
+  .main-nav .collection-menu-content { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
+  .main-nav .collection-menu-heading { align-items: flex-start; flex-direction: column; gap: 10px; margin: 0 0 12px; }
+  .main-nav .collection-menu-heading > div { min-width: 0; }
+  .main-nav .collection-menu-heading h2 { margin-top: 3px; font-size: 19px; }
+  .main-nav .collection-menu-heading > a { min-height: 38px; padding: 0 11px; }
+  .main-nav .collection-menu-rooms { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 7px; width: 100%; min-width: 0; margin: 0; padding: 0; box-sizing: border-box; }
+  .main-nav .collection-menu-room { display: grid; width: 100%; min-width: 0; max-width: 100%; margin: 0; box-sizing: border-box; grid-template-columns: 48px minmax(0, 1fr) 16px; gap: 9px; padding: 7px; }
+  .main-nav .collection-menu-room img { width: 48px; height: 42px; }
+  .main-nav .collection-menu-room > span { min-width: 0; }
+  .main-nav .collection-menu-room strong,
+  .main-nav .collection-menu-room small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .main-nav .collection-menu-room > svg { display: block; }
+}

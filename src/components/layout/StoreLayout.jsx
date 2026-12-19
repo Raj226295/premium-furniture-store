@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Award, ChevronDown, Heart, Mail, MapPin, Menu, Phone, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react'
+import { Award, ChevronDown, Heart, Mail, MapPin, Menu, Phone, Search, ShieldCheck, ShoppingBag, Truck, UserRound, X } from 'lucide-react'
 import { useShop } from '../../hooks/useShop'
 import { CollectionMenu } from './CollectionMenu'
 import { ButtonRipple } from '../common/ButtonRipple'
@@ -8,6 +8,7 @@ import brandLogo from '../../assets/hearth-form-logo.png'
 import { useScrollReveal } from '../../hooks/useScrollReveal'
 import { FloatingSupport } from './FloatingSupport'
 import { MobileBottomNav } from './MobileBottomNav'
+import { AnnouncementTicker } from './AnnouncementTicker'
 
 const navItems = [['Home', '/'], ['Collections', '/shop'], ['Our Story', '/about'], ['Support', '/help']]
 
@@ -40,9 +41,9 @@ export function StoreLayout() {
     setCollectionsOpen(false)
     setMenuOpen(false)
   }
-  return <div className="storefront" ref={revealRef}>
+  return <div className={`storefront${menuOpen ? ' has-menu-open' : ''}`} ref={revealRef}>
     <ButtonRipple />
-    <div className="announcement"><span>A softer way to live, made for real life.</span><Link to="/shop">Explore the collection <ArrowRight size={13} /></Link></div>
+    <AnnouncementTicker />
     <header className={`site-header ${location.pathname === '/' ? 'site-header-over-hero' : ''}`} onKeyDown={(event) => {
       if (event.key === 'Escape' && collectionsOpen) {
         collectionToggleRef.current?.focus()

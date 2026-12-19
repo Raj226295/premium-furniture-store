@@ -1405,6 +1405,8 @@ button.gallery-thumb{cursor:pointer}
 }
 
 @media (max-width: 900px) {
+  .storefront.has-menu-open .floating-support { opacity: 0; visibility: hidden; pointer-events: none; }
+
   .main-nav.is-open {
     max-height: calc(100dvh - 112px);
     overflow-x: hidden;
@@ -1442,4 +1444,19 @@ button.gallery-thumb{cursor:pointer}
   .main-nav .collection-menu-room { grid-template-columns: 48px minmax(0, 1fr) 16px; gap: 9px; padding: 7px; }
   .main-nav .collection-menu-room img { width: 48px; height: 42px; }
   .main-nav .collection-menu-room > svg { display: block; }
+}
+
+/* Sajawat Niketan's continuously moving service ribbon. */
+.announcement {
+  display: block;
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  background: #214b3e;
+  color: #f8f6f0;
+}
+
+@media (max-width: 700px) {
+  .announcement { height: 32px; }
 }
