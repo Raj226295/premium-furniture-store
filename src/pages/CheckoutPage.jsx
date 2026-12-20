@@ -90,11 +90,11 @@ export function CheckoutPage() {
       <div className="checkout-back-row"><button type="button" aria-label={location.state?.backLabel || 'Back to bag'} title={location.state?.backLabel || 'Back to bag'} onClick={() => navigate(location.state?.backTo || '/cart')}><ArrowLeft size={19}/></button></div>
       <header className="checkout-page-heading"><LockKeyhole /><h1>Checkout</h1></header>
       <div className="checkout-page-grid">
-        <form className="checkout-form checkout-form-card" onSubmit={(event) => { event.preventDefault(); const order = saveOrder(profile, items, payableTotal, { deliveryFee, handlingFee }, payment); setPlacedOrder(order); setOrderNumber(order?.id || ''); setComplete(true); if (order && !buyNowItem) clearCart() }}>
+        <form className="checkout-form checkout-form-card" onSubmit={(event) => { event.preventDefault(); const formData = new FormData(event.currentTarget); const address = savedAddresses.find((entry) => entry.id === addressType); const order = saveOrder(profile, items, payableTotal, { deliveryFee, handlingFee }, payment, { customer: { name: String(formData.get('customerName') || '').trim(), phone: String(formData.get('customerPhone') || '').trim(), email: String(formData.get('customerEmail') || '').trim() }, deliveryAddress: address?.address || (address ? formatAddress(address) : ''), deliveryPreference: delivery }); setPlacedOrder(order); setOrderNumber(order?.id || ''); setComplete(true); if (order && !buyNowItem) clearCart() }}>
           <section className="checkout-block">
             <h2><span><UserRound /></span> Contact Details</h2>
-            <div className="form-row"><FormField label="Full name" placeholder="Full name" required autoComplete="name" defaultValue={profile?.name || ''} /><FormField label="Mobile number" placeholder="Mobile number" type="tel" required autoComplete="tel" defaultValue={profile?.phone || ''} /></div>
-            <FormField label="Email address" placeholder="you@example.com" type="email" required autoComplete="email" defaultValue={profile?.email || ''} />
+            <div className="form-row"><FormField name="customerName" label="Full name" placeholder="Full name" required autoComplete="name" defaultValue={profile?.name || ''} /><FormField name="customerPhone" label="Mobile number" placeholder="Mobile number" type="tel" required autoComplete="tel" defaultValue={profile?.phone || ''} /></div>
+            <FormField name="customerEmail" label="Email address" placeholder="you@example.com" type="email" required autoComplete="email" defaultValue={profile?.email || ''} />
           </section>
           <section className="checkout-block">
             <h2><span><MapPin /></span> Delivery Address</h2>

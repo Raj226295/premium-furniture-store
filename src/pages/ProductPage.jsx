@@ -222,8 +222,9 @@ function ProductReviews({ product }) {
     return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKeyDown) }
   }, [formOpen])
   useEffect(() => () => photoUrls.current.forEach((url) => URL.revokeObjectURL(url)), [])
-  const average = reviews.length ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length : 0
-  const visibleReviews = reviews.filter((review) => filter === 'all' || review.rating === Number(filter)).sort((a, b) => sort === 'recent' ? b.createdAt - a.createdAt : sort === 'highest' ? b.rating - a.rating : a.rating - b.rating)
+  const approvedReviews = reviews.filter((review) => (review.status || 'Approved') === 'Approved')
+  const average = approvedReviews.length ? approvedReviews.reduce((total, review) => total + review.rating, 0) / approvedReviews.length : 0
+  const visibleReviews = approvedReviews.filter((review) => filter === 'all' || review.rating === Number(filter)).sort((a, b) => sort === 'recent' ? b.createdAt - a.createdAt : sort === 'highest' ? b.rating - a.rating : a.rating - b.rating)
   const setDraftField = (field, value) => { setDraft((current) => ({ ...current, [field]: value })); setFormError('') }
   const continueReview = () => {
     if (step === 0 && !draft.rating) return setFormError('Please choose a star rating to continue.')
@@ -242,7 +243,7 @@ function ProductReviews({ product }) {
     setFormError('')
   }
   const submitReview = () => {
-    const nextReviews = [{ name: draft.name.trim(), email: draft.email.trim(), rating: Number(draft.rating), title: draft.title.trim(), body: draft.body.trim(), createdAt: Date.now() }, ...reviews]
+    const nextReviews = [{ name: draft.name.trim(), email: draft.email.trim(), rating: Number(draft.rating), title: draft.title.trim(), body: draft.body.trim(), createdAt: Date.now(), status: 'Pending', featured: false }, ...reviews]
     setReviews(nextReviews)
     try { window.localStorage.setItem(storageKey, JSON.stringify(nextReviews)) } catch { /* Keep the submitted review visible for this visit. */ }
     photos.forEach(({ preview }) => URL.revokeObjectURL(preview))
@@ -258,8 +259,8 @@ function ProductReviews({ product }) {
   const removePhoto = (index) => { const [removed] = photos.slice(index, index + 1); if (removed) { URL.revokeObjectURL(removed.preview); photoUrls.current = photoUrls.current.filter((url) => url !== removed.preview) }; setPhotos((current) => current.filter((_, itemIndex) => itemIndex !== index)) }
   return <section className="product-review-section" aria-labelledby="product-reviews-title">
     <div className="product-review-overview">
-      <div className="product-review-score"><span className="small-label">CUSTOMER FEEDBACK</span><h2 id="product-reviews-title">Product Reviews</h2><strong>{average.toFixed(1)}</strong><span className="product-review-stars" aria-label={`${average.toFixed(1)} out of 5 stars`}>{'★★★★★'.split('').map((star, index) => <i key={index} className={index < Math.round(average) ? 'is-filled' : ''}>{star}</i>)}</span><p>Based on {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</p></div>
-      <div className="product-rating-breakdown" aria-label="Review rating breakdown">{[5, 4, 3, 2, 1].map((rating) => { const count = reviews.filter((review) => review.rating === rating).length; const percentage = reviews.length ? Math.round((count / reviews.length) * 100) : 0; return <div className="product-rating-row" key={rating}><span>{rating} <i>★</i></span><span className="product-rating-track"><i style={{ width: `${percentage}%` }}/></span><span>{percentage}%</span></div> })}</div>
+      <div className="product-review-score"><span className="small-label">CUSTOMER FEEDBACK</span><h2 id="product-reviews-title">Product Reviews</h2><strong>{average.toFixed(1)}</strong><span className="product-review-stars" aria-label={`${average.toFixed(1)} out of 5 stars`}>{'★★★★★'.split('').map((star, index) => <i key={index} className={index < Math.round(average) ? 'is-filled' : ''}>{star}</i>)}</span><p>Based on {approvedReviews.length} {approvedReviews.length === 1 ? 'review' : 'reviews'}</p></div>
+      <div className="product-rating-breakdown" aria-label="Review rating breakdown">{[5, 4, 3, 2, 1].map((rating) => { const count = approvedReviews.filter((review) => review.rating === rating).length; const percentage = approvedReviews.length ? Math.round((count / approvedReviews.length) * 100) : 0; return <div className="product-rating-row" key={rating}><span>{rating} <i>★</i></span><span className="product-rating-track"><i style={{ width: `${percentage}%` }}/></span><span>{percentage}%</span></div> })}</div>
       <button className="product-write-review" type="button" onClick={openReview}>Write a Review</button>
     </div>
     {formOpen && <div className="review-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) requestCloseReview() }}><section className="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title"><div className="review-modal-top"><div className="review-modal-progress" aria-label={`Step ${step + 1} of 4`}>{[0, 1, 2, 3].map((item) => <i key={item} className={item <= step ? 'is-active' : ''}/>)}</div><button className="review-modal-close" type="button" aria-label="Close review form" onClick={requestCloseReview}><X size={22}/></button></div>

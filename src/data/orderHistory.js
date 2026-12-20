@@ -7,7 +7,7 @@ export function readOrders(profile) {
   } catch { return [] }
 }
 
-export function saveOrder(profile, items, total, charges = {}, paymentMethod = 'upi') {
+export function saveOrder(profile, items, total, charges = {}, paymentMethod = 'upi', customerDetails = {}) {
   const paymentLabels = {
     upi: 'UPI',
     card: 'Credit / Debit Card',
@@ -24,6 +24,9 @@ export function saveOrder(profile, items, total, charges = {}, paymentMethod = '
     status: 'Order placed',
     paymentMethod: paymentLabels[paymentMethod] || 'UPI',
     paymentStatus: paymentMethod === 'cod' ? 'Pay on delivery' : 'Paid',
+    customer: customerDetails.customer || { name: profile?.name || '', email: profile?.email || '', phone: profile?.phone || '' },
+    deliveryAddress: customerDetails.deliveryAddress || '',
+    deliveryPreference: customerDetails.deliveryPreference || 'standard',
     items: items.map(({ id, product, quantity, unitPrice, selectedStyle, selectedFinish }) => ({
       id, name: product.name, image: product.image, quantity,
       unitPrice: unitPrice ?? product.price, selectedStyle, selectedFinish,

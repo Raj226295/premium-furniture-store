@@ -4,6 +4,13 @@ import { ShopContext } from './shop-context'
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback }
 }
+const readProfiles = () => {
+  let localProfiles = {}
+  let sessionProfiles = {}
+  try { localProfiles = JSON.parse(localStorage.getItem('sajawat-demo-profiles') || '{}') } catch { localProfiles = {} }
+  try { sessionProfiles = JSON.parse(sessionStorage.getItem('sajawat-demo-profiles') || '{}') } catch { sessionProfiles = {} }
+  return { ...sessionProfiles, ...localProfiles }
+}
 
 export function ShopProvider({ children }) {
   const [cart, setCart] = useState(() => read('hearth-form-cart', []))
@@ -15,9 +22,10 @@ export function ShopProvider({ children }) {
     try {
       if (profile) {
         sessionStorage.setItem('sajawat-profile', JSON.stringify(profile))
-        const profiles = JSON.parse(sessionStorage.getItem('sajawat-demo-profiles') || '{}')
+        const profiles = readProfiles()
         if (profile.accountId) {
           profiles[profile.accountId] = profile
+          localStorage.setItem('sajawat-demo-profiles', JSON.stringify(profiles))
           sessionStorage.setItem('sajawat-demo-profiles', JSON.stringify(profiles))
         }
       } else sessionStorage.removeItem('sajawat-profile')
@@ -32,13 +40,14 @@ export function ShopProvider({ children }) {
     profile,
     signIn: ({ identifier, name, phone }) => {
       const accountId = `account:${identifier.trim().toLowerCase()}`
-      let saved
-      try { saved = JSON.parse(sessionStorage.getItem('sajawat-demo-profiles') || '{}')[accountId] } catch { saved = null }
+      const saved = readProfiles()[accountId]
       const displayName = name?.trim() || (identifier.includes('@')
         ? identifier.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Customer')
       setProfile({
         ...(saved || {}),
         accountId,
+        createdAt: saved?.createdAt || Date.now(),
+        lastActiveAt: Date.now(),
         name: name?.trim() || saved?.name || displayName || 'Customer',
         email: identifier.includes('@') ? identifier : (saved?.email || ''),
         phone: phone?.trim() || saved?.phone || (identifier.includes('@') ? '' : identifier),

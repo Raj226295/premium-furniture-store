@@ -16,7 +16,7 @@ export function ContactPage() {
     const body = `Name: ${form.get('name')}\nEmail: ${form.get('email')}\n\n${form.get('message')}`
     try {
       const inbox = JSON.parse(localStorage.getItem('sajawat-admin-messages') || '[]')
-      localStorage.setItem('sajawat-admin-messages', JSON.stringify([{ id: Date.now(), name: String(form.get('name')), email: String(form.get('email')), subject, message: String(form.get('message')), createdAt: Date.now() }, ...inbox]))
+      localStorage.setItem('sajawat-admin-messages', JSON.stringify([{ id: Date.now(), name: String(form.get('name')), email: String(form.get('email')), subject, message: String(form.get('message')), createdAt: Date.now(), folder: 'inbox', isRead: false, starred: false }, ...inbox]))
     } catch { /* Keep the email draft available when browser storage is unavailable. */ }
     const url = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     setDraft(url)
