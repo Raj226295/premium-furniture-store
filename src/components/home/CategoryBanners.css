@@ -51,3 +51,12 @@
 @media(prefers-reduced-motion:reduce) {
   .category-banner-track .category-banner-link:hover img, .category-banner-track .category-banner-link:focus-visible img { transform: none; }
 }
+
+.category-banner-group .category-banner-wrap.category-banner-size-standard{grid-column:auto;grid-row:auto}
+.category-banner-group .category-banner-wrap.category-banner-size-large{grid-column:auto;grid-row:span 2}
+.category-banner-group .category-banner-wrap.category-banner-size-wide{grid-column:span 2;grid-row:auto}
+.category-banner-group-1 .category-banner-wrap{grid-column:1!important;grid-row:1!important}
+@media(max-width:700px){
+  .category-banner-group .category-banner-wrap.category-banner-size-standard{grid-column:auto;grid-row:auto}
+  .category-banner-group .category-banner-wrap.category-banner-size-large,.category-banner-group .category-banner-wrap.category-banner-size-wide{grid-column:span 2;grid-row:auto}
+}

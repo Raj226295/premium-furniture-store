@@ -33,7 +33,12 @@ const defaultProducts = [
 // Admin catalog edits are stored locally for this frontend demo and loaded on the next visit.
 let savedCatalog = null
 try { savedCatalog = typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem('sajawat-admin-products') || 'null') : null } catch { savedCatalog = null }
-export const products = Array.isArray(savedCatalog) && savedCatalog.length ? savedCatalog : defaultProducts
+export let catalogProducts = Array.isArray(savedCatalog) ? savedCatalog : defaultProducts
+export let products = catalogProducts.filter((product) => product.status !== 'Draft' && product.status !== 'Archived')
+export function updateCatalog(next) {
+  catalogProducts = next
+  products = next.filter((product) => product.status !== 'Draft' && product.status !== 'Archived')
+}
 
 export const categories = [
   { name: 'Living room', count: `${products.filter((product) => product.category === 'Living room').length} pieces`, image: image('photo-1600210492486-724fe5c67fb0', 1000), note: 'Gather, linger, unwind' },

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { categories, products } from '../../data/products'
+import { bannerImageStyle, getCollectionBanner, getCollectionBanners } from '../../data/siteContent'
 import './CategoryBanners.css'
 
 const extraCategories = {
@@ -13,13 +14,19 @@ const extraCategories = {
 export function CategoryBanners() {
   const trackRef = useRef(null)
   const existing = new Map(categories.map((category) => [category.name, category]))
-  const names = [...new Set(products.map((product) => product.category))]
+  const names = Object.keys(getCollectionBanners())
   const orderedNames = [...categories.map((category) => category.name), ...names.filter((name) => !existing.has(name))]
-  const banners = orderedNames.filter((name) => names.includes(name)).map((name) => ({
-    name,
-    image: existing.get(name)?.image || products.find((product) => product.id === extraCategories[name]?.imageId)?.image || products.find((product) => product.category === name)?.image,
-    note: existing.get(name)?.note || extraCategories[name]?.note || 'Explore the collection',
-  }))
+  const banners = orderedNames.filter((name) => names.includes(name)).map((name) => {
+    const banner = getCollectionBanner(name)
+    return {
+      name,
+      title: banner.title || name,
+      presentation: bannerImageStyle(banner),
+      cardSize: banner.cardSize || 'auto',
+      image: banner.image || existing.get(name)?.image || products.find((product) => product.id === extraCategories[name]?.imageId)?.image,
+      note: banner.subtitle || extraCategories[name]?.note || 'Explore the collection',
+    }
+  })
   const groups = []
   for (let index = 0; index < banners.length; index += 4) groups.push(banners.slice(index, index + 4))
   const groupCount = groups.length
@@ -97,11 +104,11 @@ export function CategoryBanners() {
     <div className="category-banner-stage">
     <div className="category-banner-track" ref={trackRef} tabIndex={0} aria-label="Scrollable categories">
       {[0, 1, 2].flatMap(copy => groups.map((group) => <div className={`category-banner-group category-banner-group-${group.length}`} key={`${copy}-${group[0].name}`} aria-hidden={copy !== 1 || undefined}>
-      {group.map((category) => <div className="category-banner-wrap" key={category.name}>
+      {group.map((category) => <div className={`category-banner-wrap category-banner-size-${category.cardSize}`} key={category.name}>
         <Link className="category-banner-link" tabIndex={copy === 1 ? undefined : -1} to={`/shop?category=${encodeURIComponent(category.name)}`}>
-          <img src={category.image} alt="" loading="lazy" />
+          <img src={category.image} alt="" loading="lazy" style={category.presentation} />
           <span className="category-banner-shade" />
-          <span className="category-banner-copy"><strong>{category.name}</strong><small>{category.note}</small></span>
+          <span className="category-banner-copy"><strong>{category.title}</strong><small>{category.note}</small></span>
           <ArrowUpRight className="category-banner-arrow" size={21} aria-hidden="true" />
         </Link>
       </div>)}

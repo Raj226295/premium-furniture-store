@@ -5,16 +5,8 @@ import { products, formatPrice } from '../data/products'
 import { getProductCollection } from '../data/productCollections'
 import { useShop } from '../hooks/useShop'
 import { ProductCard } from '../components/product/ProductCard'
+import { furnitureFinishes, getProductFinishes, ProductRichText } from '../components/product/ProductRichText'
 import { NotFoundPage } from './NotFoundPage'
-
-const finishes = [
-  { name: 'Forest Green', color: '#1c5145' },
-  { name: 'Natural Linen', color: '#d6d0c0' },
-  { name: 'Pebble Grey', color: '#999b98' },
-  { name: 'Midnight Blue', color: '#243746' },
-  { name: 'Oxblood', color: '#702c32' },
-  { name: 'Ochre', color: '#c88b28' },
-]
 
 const productTabs = ['Details', 'Dimensions']
 
@@ -22,9 +14,10 @@ export function ProductPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const product = products.find((item) => item.id === id)
+  const finishes = product ? getProductFinishes(product) : []
   const { addToCart, toggleWishlist, isWishlisted, profile } = useShop()
   const [quantity, setQuantity] = useState(1)
-  const [finish, setFinish] = useState(finishes[0])
+  const [finish, setFinish] = useState(finishes[0] || furnitureFinishes[0])
   const [style, setStyle] = useState('')
   const [activeTab, setActiveTab] = useState('Details')
   const [zoomOpen, setZoomOpen] = useState(false)
@@ -42,7 +35,7 @@ export function ProductPage() {
   useEffect(() => {
     setActiveImage(0)
     setStyle(product?.variants?.find((variant) => variant.id === '3-seater')?.id || product?.variants?.[0]?.id || '')
-    setFinish(finishes[0])
+    setFinish(finishes[0] || furnitureFinishes[0])
     setZoomOpen(false)
   }, [id])
 
@@ -75,7 +68,11 @@ export function ProductPage() {
   const collectionPath = collection ? `/shop?collection=${encodeURIComponent(collection.id)}` : '/shop'
   const selectedVariant = product.variants?.find((variant) => variant.id === style)
   const selectedPrice = selectedVariant?.price ?? product.price
-  const selectedOldPrice = selectedVariant?.oldPrice
+  const selectedOldPrice = selectedVariant ? selectedVariant.oldPrice : product.oldPrice
+  const contentTabs = product.contentSections?.length ? [...product.contentSections.map((section, index) => ({ id: 'content-' + index, label: section.title, body: section.body })), { id: 'Dimensions', label: 'Specifications' }] : productTabs.map((tab) => ({ id: tab, label: tab }))
+  const selectedTab = contentTabs.some((tab) => tab.id === activeTab) ? activeTab : contentTabs[0].id
+  const availableStock = Math.max(0, Number(product.stock ?? 8))
+  const imageAlt = (src, index) => src === product.image ? product.imageAlt || product.name : product.mediaGallery?.find((item) => item.src === src)?.alt || product.name + ', image ' + (index + 1)
   const salePercent = selectedOldPrice ? Math.round((1 - selectedPrice / selectedOldPrice) * 100) : 0
   const wishlisted = isWishlisted(product.id)
   const changeImage = (direction) => { setActiveImage((index) => (index + direction + gallery.length) % gallery.length); setZoomLevel(1); setZoomOffset({ x: 0, y: 0 }) }
@@ -156,7 +153,7 @@ export function ProductPage() {
           {gallery.map((src, index) => <button key={src} className={`gallery-thumb ${activeImage === index ? 'is-active' : ''}`} type="button" aria-label={`View product image ${index + 1}`} aria-pressed={activeImage === index} onClick={() => setActiveImage(index)}><img src={src} alt="" /></button>)}
         </div>
         <div className="detail-image product-main-image" onTouchStart={(event) => { touchStartX.current = event.touches[0].clientX }} onTouchEnd={(event) => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; if (Math.abs(delta) > 45) changeImage(delta < 0 ? 1 : -1); touchStartX.current = null }}>
-          <button className="product-main-image-button" type="button" aria-label={`Open large view of ${product.name}`} onClick={() => setZoomOpen(true)}><img key={gallery[activeImage]} src={gallery[activeImage]} alt={`${product.name}, image ${activeImage + 1}`} /></button>
+          <button className="product-main-image-button" type="button" aria-label={`Open large view of ${product.name}`} onClick={() => setZoomOpen(true)}><img key={gallery[activeImage]} src={gallery[activeImage]} alt={imageAlt(gallery[activeImage], activeImage)} /></button>
           <button className={`gallery-wishlist ${wishlisted ? 'is-saved' : ''}`} type="button" aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`} aria-pressed={wishlisted} onClick={() => toggleWishlist(product)}><Heart size={18} fill={wishlisted ? 'currentColor' : 'none'} /></button>
           {gallery.length > 1 && <><button className="gallery-arrow gallery-arrow-left" type="button" aria-label="Previous product image" onClick={() => changeImage(-1)}><ChevronLeft size={21}/></button><button className="gallery-arrow gallery-arrow-right" type="button" aria-label="Next product image" onClick={() => changeImage(1)}><ChevronRight size={21}/></button></>}
           <span className="gallery-counter">{String(activeImage + 1).padStart(2, '0')}/{String(gallery.length).padStart(2, '0')}</span>
@@ -165,8 +162,9 @@ export function ProductPage() {
       </div>
 
       <div className="detail-copy product-detail-copy">
-        <div className="detail-badges"><span><Check size={11}/> Made to order</span></div>
+        <div className="detail-badges"><span><Check size={11}/> {product.tag || product.brand || 'Sajawat Niketan'}</span></div>
         <div className="product-title-row"><h1>{product.name}</h1><button type="button" className="product-share-button" onClick={shareProduct} aria-label={`Share ${product.name}`} title="Share product"><Share2 size={17}/></button></div>
+        {product.brand && <p className="product-brand-label">By {product.brand}</p>}
         <div className="detail-rating"><span aria-label={`${product.rating} out of 5 stars`}>★★★★★</span><strong>{product.rating}</strong><button type="button" onClick={() => document.querySelector('.product-review-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>View rating details</button></div>
         <p className="detail-description product-lead">{product.detail}</p>
 
@@ -178,13 +176,13 @@ export function ProductPage() {
         {product.finishOptions?.length > 0 && <><div className="product-finish-heading"><div><strong>Finish &amp; colour</strong><span> — {finish.name}</span></div><button className="fabric-details-button" type="button" onClick={() => setFabricModalOpen(true)}><span className="fabric-button-icon"><Layers3 size={17}/></span><span>View Fabric Details</span></button></div>
         <div className="product-finish-options" role="group" aria-label="Choose a finish">{finishes.filter((option) => product.finishOptions.includes(option.name)).map((option) => <button key={option.name} type="button" title={option.name} className={`finish-swatch ${finish.name === option.name ? 'is-selected' : ''}`} style={{ '--swatch': option.color }} aria-label={option.name} aria-pressed={finish.name === option.name} onClick={() => { setFinish(option); const matchingImage = product.finishImages?.[option.name]; const matchingIndex = gallery.indexOf(matchingImage); if (matchingIndex >= 0) setActiveImage(matchingIndex) }}><span/><Check size={12}/></button>)}</div></>}
 
-        <div className="product-quantity-stock"><div><strong>Quantity</strong><div className="quantity-control"><button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Decrease quantity"><Minus size={14}/></button><span>{quantity}</span><button type="button" onClick={() => setQuantity(quantity + 1)} aria-label="Increase quantity"><Plus size={14}/></button></div></div><span className="stock-status"><i/> Ready to order</span></div>
+        <div className="product-quantity-stock"><div><strong>Quantity</strong><div className="quantity-control"><button type="button" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Decrease quantity"><Minus size={14}/></button><span>{quantity}</span><button type="button" disabled={quantity >= availableStock} onClick={() => setQuantity(Math.min(availableStock, quantity + 1))} aria-label="Increase quantity"><Plus size={14}/></button></div></div><span className="stock-status"><i/> {availableStock ? 'Ready to order' : 'Out of stock'}</span></div>
 
-        <div className="product-purchase-actions"><button type="button" className={`button button-dark detail-add ${added ? 'is-added' : ''}`} onClick={addProduct}><ShoppingCart size={17}/>{added ? 'Added to bag' : 'Add to bag'}<ArrowRight size={16}/></button><button type="button" className="button button-outline product-buy-button" onClick={buyNow}>Buy now</button></div>
+        <div className="product-purchase-actions"><button type="button" disabled={!availableStock} className={`button button-dark detail-add ${added ? 'is-added' : ''}`} onClick={addProduct}><ShoppingCart size={17}/>{added ? 'Added to bag' : 'Add to bag'}<ArrowRight size={16}/></button><button type="button" disabled={!availableStock} className="button button-outline product-buy-button" onClick={buyNow}>Buy now</button></div>
         <div className="detail-perks product-service-strip"><p><Truck size={18}/><span><strong>Free delivery</strong><small>Check area availability</small></span></p><p><PackageCheck size={18}/><span><strong>Easy returns</strong><small>Simple return support</small></span></p><p><LockKeyhole size={18}/><span><strong>Secure payment</strong><small>Protected checkout</small></span></p><p><ShieldCheck size={18}/><span><strong>1 year warranty</strong><small>On frame and structure</small></span></p></div>
         <section className="product-information" aria-label="Product information">
-          <div className="product-tab-list" role="tablist" aria-label="Product information sections">{productTabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{tab}{tab === 'Reviews & Ratings' && <span> ({product.rating})</span>}</button>)}</div>
-          <ProductTabContent tab={activeTab} product={product} />
+          <div className="product-tab-list" role="tablist" aria-label="Product information sections">{contentTabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={selectedTab === tab.id} className={selectedTab === tab.id ? 'is-active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>)}</div>
+          {selectedTab.startsWith('content-') ? <div className="product-tab-content product-details-panel"><div><h2>{contentTabs.find((tab) => tab.id === selectedTab)?.label}</h2><ProductRichText value={contentTabs.find((tab) => tab.id === selectedTab)?.body || ''}/>{selectedTab === contentTabs[0].id && <ProductDetailImages product={product}/>}</div></div> : <ProductTabContent tab={selectedTab} product={product}/>}
         </section>
       </div>
     </section>
@@ -276,7 +274,12 @@ function ProductReviews({ product }) {
   </section>
 }
 
+function ProductDetailImages({ product }) {
+  const images = (product.detailImages || []).filter((item) => item.visible && item.src)
+  return images.length ? <div className="product-detail-images">{images.map((item, index) => <img key={index} src={item.src} alt={item.alt || product.name} loading="lazy"/>)}</div> : null
+}
+
 function ProductTabContent({ tab, product }) {
-  if (tab === 'Details') return <div className="product-tab-content product-details-panel"><div><h2>Product Details</h2><p>{product.detail} Thoughtfully proportioned and crafted for everyday living, with a tactile finish that brings warmth to your room.</p><ul><li><Check size={14}/> Comfortable, considered design</li><li><Check size={14}/> Carefully selected materials</li><li><Check size={14}/> Made for daily use</li><li><Check size={14}/> A versatile fit for your home</li></ul></div></div>
-  if (tab === 'Dimensions') return <div className="product-tab-content product-specs-panel"><h2>Dimensions</h2><p>Exact measurements depend on the selected product size. Contact our team for verified dimensions and a room-fit check before ordering.</p>{product.variants?.length > 0 && <dl>{product.variants.map((variant) => <div key={variant.id}><dt>{variant.label}</dt><dd>Size details available on request</dd></div>)}</dl>}<Link to="/contact" className="text-link">Ask us about dimensions <ArrowRight size={14}/></Link></div>
+  if (tab === 'Details') return <div className="product-tab-content product-details-panel"><div><h2>Product Details</h2><p>{product.detail}</p><ProductDetailImages product={product}/></div></div>
+  if (tab === 'Dimensions') return <div className="product-tab-content product-specs-panel"><h2>{product.specifications?.length ? 'Product specifications' : 'Dimensions'}</h2>{product.specifications?.length ? <dl>{product.specifications.map((row, index) => <div key={index}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl> : <><p>Exact measurements depend on the selected product size. Contact our team for verified dimensions and a room-fit check before ordering.</p>{product.variants?.length > 0 && <dl>{product.variants.map((variant) => <div key={variant.id}><dt>{variant.label}</dt><dd>Size details available on request</dd></div>)}</dl>}</>}<ProductDetailImages product={product}/><Link to="/contact" className="text-link">Ask us about dimensions <ArrowRight size={14}/></Link></div>
 }

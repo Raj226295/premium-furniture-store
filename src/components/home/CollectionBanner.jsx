@@ -2,21 +2,15 @@ import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { categories } from '../../data/products'
+import { bannerImageStyle, getCollectionBanner, getCollectionBanners } from '../../data/siteContent'
 import './CollectionBanner.css'
 
-const copy = {
-  'Living room': { title: 'Living room', accent: 'Collection', description: 'Comfortable pieces for gathering and unwinding.' },
-  Bedroom: { title: 'Bedroom', accent: 'Retreats', description: 'Create a restful space with thoughtfully designed furniture.' },
-  Lighting: { title: 'Lighting', accent: 'Edit', description: 'Bring a softer glow to every corner.' },
-  Decor: { title: 'Home décor', accent: 'Details', description: 'Finish your space with character and warmth.' },
-}
-
 export function CollectionBanner() {
+  const categories = Object.keys(getCollectionBanners()).map((name) => ({ name }))
   const [index, setIndex] = useState(0)
   const reducedMotion = useReducedMotion()
   const category = categories[index]
-  const text = copy[category.name]
+  const text = getCollectionBanner(category.name)
   const move = (direction) => setIndex((current) => (current + direction + categories.length) % categories.length)
 
   return <section className="collection-banner-section" aria-label="Featured collections">
@@ -25,11 +19,11 @@ export function CollectionBanner() {
         <motion.div key={category.name} className="collection-banner-slide"
           initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }}
           exit={{ opacity: reducedMotion ? 1 : 0 }} transition={{ duration: 0.25 }}>
-          <div className="collection-banner-photo" style={{ backgroundImage: `url("${category.image}")` }} />
+          <div className="collection-banner-photo"><img src={text.image} alt="" style={bannerImageStyle(text)}/></div>
           <div className="collection-banner-copy">
             <span>THE SAJAWAT NIKETAN COLLECTION</span>
             <h2>{text.title} <em>{text.accent}</em></h2>
-            <p>{text.description}</p>
+            <p>{text.subtitle}</p>
             <Link to={`/shop?category=${encodeURIComponent(category.name)}`}>Explore collection <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </motion.div>

@@ -159,3 +159,6 @@
   .collection-banner-next { right: 2px; }
   .collection-banner-frame { inset: 8px; }
 }
+
+.collection-banner-photo{overflow:hidden}
+.collection-banner-photo img{width:100%;height:100%;display:block;object-fit:cover}

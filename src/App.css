@@ -1523,3 +1523,17 @@ button.gallery-thumb{cursor:pointer}
   .benefit-carousel .benefit-carousel-icon { width: 42px !important; height: 42px !important; }
   .benefit-carousel .benefit-carousel-icon svg { width: 23px; height: 23px; }
 }
+
+.product-brand-label{margin:0 0 8px;color:#647364;font-size:13px}.product-detail-images{display:grid;gap:12px;margin:18px 0}.product-detail-images img{display:block;width:100%;height:auto;border-radius:10px}.product-rich-text{line-height:1.7}.product-rich-text p{margin:0 0 .75em}.product-rich-text ul,.product-rich-text ol{padding-left:1.5em}.product-rich-text blockquote{margin:1em 0;padding-left:1em;border-left:2px solid #9aab88}.product-rich-text a{text-decoration:underline}
+
+.home-hero{overflow:hidden}
+.promo-band>.promo-image-frame{position:absolute;inset:0 0 0 43%;width:57%;height:100%;overflow:hidden;z-index:0}
+.promo-image-frame img,.about-banner-image img,.about-collection-image img{width:100%;height:100%;display:block;object-fit:cover}
+.about-banner-image{overflow:hidden;min-width:0}
+.about-hero-image{height:clamp(270px,30vw,380px);border-radius:70px 22px 22px 70px}
+.about-journey-image{height:clamp(240px,25vw,320px);border-radius:22px}
+.about-collection-cta{position:relative;overflow:hidden;isolation:isolate}
+.about-collection-cta>.about-collection-image{position:absolute;inset:0;overflow:hidden;z-index:-1}
+.about-collection-image:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(43,25,14,.78),rgba(43,25,14,.12))}
+@media(max-width:800px){.about-hero-image{height:clamp(230px,55vw,350px);border-radius:42px 16px 16px 42px}.about-journey-image{height:clamp(220px,55vw,330px)}}
+@media(max-width:700px){.promo-band>.promo-image-frame{inset:0;width:100%;height:100%}}

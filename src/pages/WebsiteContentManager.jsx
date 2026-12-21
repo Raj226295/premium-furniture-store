@@ -1,0 +1,116 @@
+import { useState } from 'react'
+import { Check, Image, Plus, RotateCcw, Trash2, Upload } from 'lucide-react'
+import { bannerImageStyle, getBanner, getCollectionBanner, getCollectionBanners, readSiteContent, siteContentKey } from '../data/siteContent'
+import { readImage } from './ProductWorkspaceEditor'
+import './WebsiteContentManager.css'
+
+const groups = [
+  { name: 'Home page', items: [['homeHero', 'Main hero banner'], ['homePromo', 'Promotion banner'], ['homeStory', 'Our Story section']] },
+  { name: 'Home collections', items: [] },
+  { name: 'Our Story page', items: [['aboutHero', 'Story hero banner'], ['aboutJourney', 'Journey image'], ['aboutCollection', 'Collection banner']] },
+]
+const positions = [
+  ['left top', 'Top left'], ['center top', 'Top centre'], ['right top', 'Top right'],
+  ['left center', 'Left'], ['center', 'Centre'], ['right center', 'Right'],
+  ['left bottom', 'Bottom left'], ['center bottom', 'Bottom centre'], ['right bottom', 'Bottom right'],
+]
+
+export function WebsiteContentManager({ notify }) {
+  const [content, setContent] = useState(readSiteContent)
+  const [group, setGroup] = useState(0)
+  const [selection, setSelection] = useState('homeHero')
+  const [dirty, setDirty] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [newName, setNewName] = useState('')
+  const collectionNames = Object.keys(getCollectionBanners(content))
+  const items = group === 1 ? collectionNames.map((name) => [name, name]) : groups[group].items
+  const selected = items.some(([key]) => key === selection) ? selection : items[0]?.[0]
+  const banner = group === 1 ? getCollectionBanner(selected, content) : getBanner(selected, content)
+  const change = (field, value) => {
+    const section = group === 1 ? 'collectionBanners' : 'banners'
+    setContent((current) => ({ ...current, [section]: { ...current[section], [selected]: { ...current[section]?.[selected], [field]: value } } }))
+    setDirty(true); setError('')
+  }
+  const reset = () => {
+    const section = group === 1 ? 'collectionBanners' : 'banners'
+    setContent((current) => {
+      const entries = { ...current[section] }
+      delete entries[selected]
+      return { ...current, [section]: entries, ...(selected === 'homeHero' ? { heroTitle: '', heroSubtitle: '' } : {}) }
+    })
+    setDirty(true); setError('')
+  }
+  const upload = async (file) => {
+    if (!file) return
+    setBusy(true); setError('')
+    try { change('image', await readImage(file)) } catch (err) { setError(err.message) }
+    finally { setBusy(false) }
+  }
+  const save = () => {
+    try { localStorage.setItem(siteContentKey, JSON.stringify(content)); setDirty(false); notify('Website content saved in this browser.') }
+    catch { setError('Browser storage is full. Use image URLs or smaller images and try again.') }
+  }
+  const addCollection = (event) => {
+    event.preventDefault()
+    const name = newName.trim()
+    if (!name || [...collectionNames, ...(content.hiddenCollections || [])].some((item) => item.toLowerCase() === name.toLowerCase())) {
+      setError('Enter a unique collection name.'); return
+    }
+    setContent((current) => ({ ...current, customCollections: [...(current.customCollections || []), name] }))
+    setSelection(name); setNewName(''); setAdding(false); setDirty(true); setError('')
+  }
+  const deleteCollection = () => {
+    if (!selected || !window.confirm(`Remove ${selected} from home collections and the menu? Products will remain in the catalog.`)) return
+    setContent((current) => ({ ...current, hiddenCollections: [...(current.hiddenCollections || []), selected] }))
+    setSelection(''); setDirty(true); setError('')
+  }
+  const restoreCollection = (name) => {
+    setContent((current) => ({ ...current, hiddenCollections: (current.hiddenCollections || []).filter((item) => item !== name) }))
+    setSelection(name); setDirty(true)
+  }
+  return <div className="website-content-manager">
+    <div className="website-content-tabs" role="tablist" aria-label="Website sections">{groups.map((item, index) => <button type="button" role="tab" aria-selected={group === index} key={item.name} className={group === index ? 'active' : ''} onClick={() => { setGroup(index); setSelection(groups[index].items[0]?.[0] || collectionNames[0]); setError('') }}>{item.name}</button>)}</div>
+    <section className="admin-panel website-content-panel">
+      <div className="website-content-heading"><span><Image size={20}/></span><div><h2>{groups[group].name}</h2><p>Choose a banner to edit its image and text.</p></div></div>
+      {group === 1 && <div className="website-add-collection">
+        {adding ? <form onSubmit={addCollection}><label className="admin-field">Collection name<input autoFocus required maxLength={50} value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="e.g. Outdoor furniture"/></label><button type="submit" className="admin-primary"><Plus size={15}/> Add collection</button><button type="button" className="admin-secondary" onClick={() => { setAdding(false); setNewName(''); setError('') }}>Cancel</button></form>
+          : <button type="button" className="admin-secondary" onClick={() => { setAdding(true); setError('') }}><Plus size={16}/> Add new collection</button>}
+        {!!content.hiddenCollections?.length && <div className="website-hidden-collections"><span>Removed collections</span>{content.hiddenCollections.map((name) => <button type="button" className="admin-secondary" key={name} onClick={() => restoreCollection(name)}><RotateCcw size={14}/> Restore {name}</button>)}</div>}
+      </div>}
+      <div className="website-banner-choices">{items.map(([key, label]) => {
+        const item = group === 1 ? getCollectionBanner(key, content) : getBanner(key, content)
+        return <button type="button" key={key} className={selected === key ? 'active' : ''} onClick={() => { setSelection(key); setError('') }}><img src={item.image} alt=""/><span>{label}</span></button>
+      })}</div>
+      {selected && <><div className="website-banner-editor">
+        <div className="website-banner-preview">{banner.image ? <img src={banner.image} alt={banner.alt || ''} style={bannerImageStyle(banner)}/> : <Image size={28}/>}</div>
+        <div className="website-banner-fields">
+          <label className="admin-field">Image URL<input value={banner.image?.startsWith('data:') ? '' : banner.image || ''} placeholder={banner.image?.startsWith('data:') ? 'Uploaded image selected' : 'https://…'} onChange={(event) => change('image', event.target.value)}/></label>
+          <label className="website-upload"><Upload size={16}/> Upload image<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { upload(event.target.files[0]); event.target.value = '' }}/></label>
+          <small>PNG, JPG or WebP, up to 8 MB.</small>
+          <div className="website-image-controls">
+            <label className="admin-field">Image fit<select value={banner.fit || 'cover'} onChange={(event) => change('fit', event.target.value)}><option value="cover">Fill and crop</option><option value="contain">Show full image</option></select></label>
+            <label className="admin-field">Image position<select value={banner.position || 'center'} onChange={(event) => change('position', event.target.value)}>{positions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className="admin-field">Image zoom · {banner.zoom || 100}%<input type="range" min="100" max="180" step="5" value={banner.zoom || 100} onChange={(event) => change('zoom', Number(event.target.value))}/></label>
+            {group === 1 && <label className="admin-field">Collection card size<select value={banner.cardSize || 'auto'} onChange={(event) => change('cardSize', event.target.value)}><option value="auto">Automatic</option><option value="large">Large</option><option value="standard">Standard</option><option value="wide">Wide</option></select></label>}
+          </div>
+          <label className="admin-field">Image description<input value={banner.alt || ''} onChange={(event) => change('alt', event.target.value)}/></label>
+          <label className="admin-field">Heading<input value={banner.title || ''} onChange={(event) => change('title', event.target.value)}/></label>
+          {(group === 1 || selected === 'homeStory') && <label className="admin-field">Heading accent<input value={banner.accent || ''} onChange={(event) => change('accent', event.target.value)}/></label>}
+          {group !== 1 && <label className="admin-field">Small heading<input value={banner.kicker || ''} onChange={(event) => change('kicker', event.target.value)}/></label>}
+          <label className="admin-field">Description<textarea rows="3" value={banner.subtitle || ''} onChange={(event) => change('subtitle', event.target.value)}/></label>
+        </div>
+      </div>
+      <div className="website-banner-actions"><button type="button" className="admin-secondary" onClick={reset}><RotateCcw size={15}/> Reset this banner</button>
+        {group === 1 && <button type="button" className="admin-secondary website-delete" onClick={deleteCollection}><Trash2 size={15}/> Delete collection</button>}
+      </div></>}
+    </section>
+    <section className="admin-panel website-content-panel">
+      <h2>Announcement ribbon</h2>
+      <label className="admin-field">Custom announcement<input value={content.announcement || ''} onChange={(event) => { setContent({ ...content, announcement: event.target.value }); setDirty(true) }} placeholder="Enter an announcement"/></label>
+    </section>
+    {error && <p className="pwe-error" role="alert">{error}</p>}
+    <div className="website-content-footer"><span>{dirty ? 'Unsaved changes' : 'Content saved in this browser'}</span><button type="button" className="admin-primary" disabled={busy || !dirty} onClick={save}><Check size={16}/> {busy ? 'Processing image…' : 'Save website content'}</button></div>
+  </div>
+}

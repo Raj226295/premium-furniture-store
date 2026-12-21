@@ -1,0 +1,34 @@
+.website-content-manager{display:grid;gap:18px}
+.website-content-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.website-content-tabs button,.website-banner-choices button{font:inherit;cursor:pointer;color:#38523e;border:1px solid #ded5c4;background:#f6f2e9;border-radius:12px;box-shadow:inset 1px 1px 2px #fff,2px 3px 8px #b9ad922b}
+.website-content-tabs button{padding:11px 17px;font-size:13px;font-weight:650;border-radius:24px}
+.website-content-tabs button.active,.website-banner-choices button.active{border-color:#376749;background:#e2ebdd;color:#244b32}
+.website-content-panel{display:grid;gap:18px;padding:clamp(16px,2vw,26px);background:linear-gradient(145deg,#faf8f1,#f1ece1);border:1px solid #e0d6c5;border-radius:18px}
+.website-content-panel h2,.website-content-heading h2{margin:0;color:#294032;font:600 22px Georgia,serif}
+.website-content-heading{display:flex;align-items:center;gap:12px}
+.website-content-heading>span{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#e0e9d9;color:#345c40}
+.website-content-heading p,.website-banner-fields small,.website-content-footer span{margin:4px 0 0;color:#607262;font-size:12px}
+.website-banner-choices{display:flex;flex-wrap:wrap;gap:9px}
+.website-banner-choices button{display:flex;align-items:center;gap:8px;padding:5px 11px 5px 5px;font-size:12px;font-weight:600}
+.website-banner-choices img{width:42px;height:36px;border-radius:8px;object-fit:cover}
+.website-add-collection form{display:flex;align-items:end;gap:9px;flex-wrap:wrap}
+.website-add-collection form .admin-field{flex:1;min-width:180px}
+.website-banner-editor{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);gap:20px;border-top:1px solid #ddd5c5;padding-top:18px;align-items:start}
+.website-banner-preview{display:grid;place-items:center;overflow:hidden;aspect-ratio:4/3;border-radius:15px;background:#e7e2d7;color:#58715a}
+.website-banner-preview img{width:100%;height:100%;object-fit:cover}
+.website-banner-fields{display:grid;gap:11px;min-width:0}
+.website-upload{position:relative;display:inline-flex;align-items:center;gap:7px;justify-self:start;padding:10px 13px;border:1px solid #d4cbb8;border-radius:10px;background:#f8f4e9;color:#36583d;font-size:12px;font-weight:650;cursor:pointer;overflow:hidden}
+.website-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.website-upload:focus-within{outline:2px solid #60846a}
+.website-content-panel>.admin-secondary{justify-self:start}
+.website-content-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.website-content-footer button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:740px){.website-banner-editor{grid-template-columns:1fr}.website-banner-preview{max-height:260px}.website-content-footer{flex-wrap:wrap}}
+
+.website-image-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;border:1px solid #ded7c8;border-radius:12px;background:#eee9de}
+.website-image-controls .admin-field{min-width:0}
+.website-image-controls .admin-field input[type=range]{padding:0;accent-color:#386448;box-shadow:none;background:transparent}
+.website-banner-actions,.website-hidden-collections{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.website-hidden-collections{margin-top:10px;color:#607262;font-size:12px}
+.website-delete{color:#934b36!important}
+.website-banner-preview img{transform-origin:center}
