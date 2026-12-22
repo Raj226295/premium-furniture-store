@@ -3,6 +3,13 @@ import livingRoomHero from '../assets/modern-living-hero.png'
 import { categories, products } from './products'
 
 export const siteContentKey = 'sajawat-site-content'
+export const announcementDefaults = [
+  { text: 'Free delivery in Purnia & nearby areas', icon: 'MapPin', visible: true },
+  { text: 'Easy EMI available', icon: 'CreditCard', visible: true },
+  { text: 'Custom fabric & finish options', icon: 'Sparkles', visible: true },
+  { text: 'Premium furniture, thoughtfully made', icon: 'BadgeCheck', visible: true },
+  { text: 'Track your order anytime', icon: 'PackageCheck', visible: true },
+]
 const remote = (id, width = 1500) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`
 
 export const bannerDefaults = {
