@@ -1,10 +1,11 @@
 import { WebsiteContentManager } from './WebsiteContentManager'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { Activity, AlertTriangle, Archive, ArrowDownToLine, ArrowRight, Bell, Boxes, CalendarDays, Camera, Check, ChevronRight, CircleCheck, CircleDollarSign, IndianRupee, CircleX, ClipboardList, Clock3, Eye, FileText, Filter, Headphones, Heart, History, Inbox, Layers3, LayoutDashboard, LogOut, Mail, MapPin, Menu, MessageSquare, Package, Pencil, Phone, Plus, RefreshCw, RotateCcw, Search, Send, Settings, ShieldCheck, ShoppingBag, SlidersHorizontal, Star, Trash2, Truck, Users, X } from 'lucide-react'
 import { catalogProducts as catalog, formatPrice, updateCatalog } from '../data/products'
 import { ProductWorkspaceEditor } from './ProductWorkspaceEditor'
 import { ADMIN_SESSION_KEY } from '../auth/adminAuth'
+import { api } from '../lib/api'
 import './AdminPage.css'
 
 const ORDER_PREFIX = 'sajawat-orders-'
@@ -108,14 +109,70 @@ function AdminWorkspace({ onLogout }) {
   const [toast, setToast] = useState('')
   const [activeOrder, setActiveOrder] = useState(null)
   const navigate = useNavigate()
-  useEffect(() => { const timer = setInterval(() => setOrders(allOrders()), 4000); return () => clearInterval(timer) }, [])
+  const lastSynced = useRef(new Map())
+  useEffect(() => {
+    const sync = () => {
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index)
+        if (!key?.startsWith('sajawat-') || key === 'sajawat-auth-token') continue
+        const value = localStorage.getItem(key)
+        if (lastSynced.current.get(key) === value) continue
+        try {
+          api(`/admin/records/${encodeURIComponent(key)}`, { method: 'PUT', body: { value: JSON.parse(value) } })
+            .then(() => lastSynced.current.set(key, value)).catch(() => {})
+        } catch { /* Ignore values that are not JSON. */ }
+      }
+    }
+    sync()
+    const timer = setInterval(sync, 3000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    let active = true
+    const refreshMessages = async () => {
+      try { const result = await api('/admin/messages'); if (active) setMessages(result.messages) } catch { /* Keep browser-saved messages visible when API is offline. */ }
+    }
+    refreshMessages()
+    const timer = setInterval(refreshMessages, 5000)
+    return () => { active = false; clearInterval(timer) }
+  }, [])
+  useEffect(() => {
+    let active = true
+    const refreshReviews = async () => {
+      try {
+        const result = await api('/admin/reviews')
+        if (active && Array.isArray(result.reviews)) setReviews(result.reviews.map((review) => ({ ...review, _storageKey: `sajawat-reviews-${review.productId}` })))
+      } catch { /* Existing browser-only reviews remain visible while the API is unavailable. */ }
+    }
+    refreshReviews()
+    const timer = setInterval(refreshReviews, 5000)
+    return () => { active = false; clearInterval(timer) }
+  }, [])
+  useEffect(() => {
+    let active = true
+    const refreshOrders = async () => {
+      try {
+        const result = await api('/admin/orders')
+        if (!active) return
+        const local = allOrders()
+        const localById = new Map(local.map((order) => [order.id, order]))
+        setOrders(result.orders.map((order) => ({ ...localById.get(order.id), ...order })).concat(local.filter((order) => !result.orders.some((saved) => saved.id === order.id))))
+      } catch { if (active) setOrders(allOrders()) }
+    }
+    refreshOrders()
+    const timer = setInterval(refreshOrders, 4000)
+    return () => { active = false; clearInterval(timer) }
+  }, [])
+  useEffect(() => { api('/catalog/sync', { method: 'POST', body: { products } }).catch(() => {}) }, [])
   useEffect(() => { setOrdersPage(1) }, [query, orderStatusFilter, orderFromDate, orderToDate, ordersPerPage])
   useEffect(() => { setPaymentsPage(1) }, [paymentQuery, paymentStatusFilter, paymentMethodFilter, paymentFromDate, paymentToDate])
   const notify = (message) => { setToast(message); window.setTimeout(() => setToast(''), 2500) }
   const persistProducts = (next) => {
     try { localStorage.setItem('sajawat-admin-products', JSON.stringify(next)) }
     catch { notify('Browser storage is full. Remove uploaded images or use URLs.'); return false }
-    updateCatalog(next); setProducts(next); notify('Catalog saved.'); return true
+    updateCatalog(next); setProducts(next); notify('Catalog saved.');
+    api('/catalog/sync', { method: 'POST', body: { products: next } }).catch((error) => notify(`Saved in browser; database sync failed: ${error.message}`))
+    return true
   }
   const saveProduct = (next) => {
     const exists = products.some((product) => product.id === next.id)
@@ -125,7 +182,9 @@ function AdminWorkspace({ onLogout }) {
   }
   const updateOrder = (order, status) => {
     const next = orders.map((item) => item.id === order.id && item._storageKey === order._storageKey ? { ...item, status } : item)
-    saveOrders(next); setOrders(next); setActiveOrder({ ...order, status }); notify('Order status updated.')
+    api(`/admin/orders/${encodeURIComponent(order.id)}/status`, { method: 'PATCH', body: { status } }).then(() => {
+      saveOrders(next); setOrders(next); setActiveOrder({ ...order, status }); notify('Order status updated and saved.')
+    }).catch((error) => notify(`Status not saved: ${error.message}`))
   }
   const saveStockAdjustment = (product, nextStock, reason, stockUnit) => {
     const currentStock = Number(product.stock ?? 8)
@@ -148,12 +207,28 @@ function AdminWorkspace({ onLogout }) {
     notify(`${product.name} stock updated.`)
   }
   const deleteReview = (review) => {
+    if (review.id) {
+      api(`/admin/reviews/${review.id}`, { method: 'DELETE' }).then(() => {
+        setReviews((current) => current.filter((item) => item.id !== review.id))
+        setActiveReview((current) => current?.id === review.id ? null : current)
+        notify('Review and its photos removed.')
+      }).catch((error) => notify(`Review was not removed: ${error.message}`))
+      return
+    }
     const list = readJson(review._storageKey, []).filter((item) => item.createdAt !== review.createdAt || item.title !== review.title)
-    localStorage.setItem(review._storageKey, JSON.stringify(list)); setReviews(getReviews()); notify('Review removed.')
+    localStorage.setItem(review._storageKey, JSON.stringify(list)); window.dispatchEvent(new CustomEvent('sajawat:reviews-updated', { detail: { storageKey: review._storageKey } })); setReviews(getReviews()); notify('Review removed.')
   }
   const updateReview = (review, changes) => {
+    if (review.id) {
+      api(`/admin/reviews/${review.id}`, { method: 'PATCH', body: changes }).then(() => {
+        setReviews((current) => current.map((item) => item.id === review.id ? { ...item, ...changes } : item))
+        setActiveReview((current) => current?.id === review.id ? { ...current, ...changes } : current)
+        notify(changes.status ? `Review ${changes.status.toLowerCase()}.` : changes.featured ? 'Review featured on storefront.' : 'Review updated.')
+      }).catch((error) => notify(`Review was not updated: ${error.message}`))
+      return
+    }
     const list = readJson(review._storageKey, []).map((item) => item.createdAt === review.createdAt && item.email === review.email ? { ...item, ...changes } : item)
-    localStorage.setItem(review._storageKey, JSON.stringify(list)); setReviews(getReviews()); setActiveReview((current) => current?.createdAt === review.createdAt ? { ...current, ...changes } : current); notify(changes.status ? `Review ${changes.status.toLowerCase()}.` : changes.featured ? 'Review featured on storefront.' : 'Review updated.')
+    localStorage.setItem(review._storageKey, JSON.stringify(list)); window.dispatchEvent(new CustomEvent('sajawat:reviews-updated', { detail: { storageKey: review._storageKey } })); setReviews(getReviews()); setActiveReview((current) => current?.createdAt === review.createdAt ? { ...current, ...changes } : current); notify(changes.status ? `Review ${changes.status.toLowerCase()}.` : changes.featured ? 'Review featured on storefront.' : 'Review updated.')
   }
   const exportReviews = () => {
     const rows = [['Customer', 'Email', 'Product', 'Rating', 'Title', 'Review', 'Status', 'Featured', 'Date'], ...reviews.map((review) => [review.name, review.email, catalog.find((product) => product.id === review._storageKey.replace('sajawat-reviews-', ''))?.name || review._storageKey.replace('sajawat-reviews-', ''), review.rating, review.title, review.body, review.status || 'Approved', review.featured ? 'Yes' : 'No', new Date(review.createdAt).toLocaleString('en-IN')])]
@@ -371,7 +446,7 @@ function AdminWorkspace({ onLogout }) {
       </>}
       {section === 'Website Content' && <WebsiteContentManager notify={notify}/>}
       {section === 'Messages' && <MessageManager messages={messages} setMessages={(next) => { setMessages(next); localStorage.setItem('sajawat-admin-messages', JSON.stringify(next)) }} notify={notify}/>}
-      {section === 'Reviews & Ratings' && <ReviewsManager reviews={reviews} products={products} query={reviewQuery} setQuery={setReviewQuery} ratingFilter={reviewRatingFilter} setRatingFilter={setReviewRatingFilter} statusFilter={reviewStatusFilter} setStatusFilter={setReviewStatusFilter} onUpdate={updateReview} onDelete={deleteReview} onOpen={setActiveReview} onRefresh={() => setReviews(getReviews())}/>}
+      {section === 'Reviews & Ratings' && <ReviewsManager reviews={reviews} products={products} query={reviewQuery} setQuery={setReviewQuery} ratingFilter={reviewRatingFilter} setRatingFilter={setReviewRatingFilter} statusFilter={reviewStatusFilter} setStatusFilter={setReviewStatusFilter} onUpdate={updateReview} onDelete={deleteReview} onOpen={setActiveReview} onRefresh={() => api('/admin/reviews').then((result) => setReviews(result.reviews.map((review) => ({ ...review, _storageKey: `sajawat-reviews-${review.productId}` })))).catch(() => setReviews(getReviews()))}/>}
       {section === 'Shipping' && <ShippingManager orders={orders} customers={customers} onUpdate={updateOrder} onView={(order) => setActiveOrder({ ...order, customerDetails: getOrderCustomer(order, customers) })}/>}
       {section === 'Settings' && <SettingsManager notify={notify}/>}
       </>} </main>
@@ -381,7 +456,7 @@ function AdminWorkspace({ onLogout }) {
     {customerForm && <CustomerEditor customer={customerForm} onClose={() => setCustomerForm(null)} onSave={(changes) => saveCustomer(customerForm, changes)}/>}
     {customerDetail && <CustomerDetailsDialog customer={customerDetail} onClose={() => setCustomerDetail(null)} onOpenOrder={(order) => { setCustomerDetail(null); setActiveOrder({ ...order, customerDetails: getOrderCustomer(order, customers) }) }}/>}
     {activeOrder && <OrderDialog order={activeOrder} customerProfiles={customers} onClose={() => setActiveOrder(null)} onUpdate={updateOrder}/>}
-    {activeReview && <ReviewDetailsDialog review={reviews.find((review) => review._storageKey === activeReview._storageKey && review.createdAt === activeReview.createdAt) || activeReview} product={products.find((product) => product.id === activeReview._storageKey.replace('sajawat-reviews-', ''))} onClose={() => setActiveReview(null)} onUpdate={updateReview}/>}
+    {activeReview && <ReviewDetailsDialog review={reviews.find((review) => activeReview.id ? review.id === activeReview.id : review._storageKey === activeReview._storageKey && review.createdAt === activeReview.createdAt) || activeReview} product={products.find((product) => product.id === (activeReview.productId || activeReview._storageKey?.replace('sajawat-reviews-', '')))} onClose={() => setActiveReview(null)} onUpdate={updateReview}/>}
     {toast && <div className="admin-toast"><Check size={16}/>{toast}</div>}
   </div>
 }
@@ -445,6 +520,10 @@ function StockAdjustmentDialog({ product, initialStock, onClose, onSave }) {
   </form></div>
 }
 function MessageManager({ messages, setMessages, notify }) {
+  const refreshMessages = async () => {
+    try { const result = await api('/admin/messages'); setMessages(result.messages) }
+    catch (error) { notify(`Could not refresh messages: ${error.message}`) }
+  }
   useEffect(() => {
     if (localStorage.getItem('sajawat-demo-messages-added')) return
     const examples = [
@@ -475,8 +554,8 @@ function MessageManager({ messages, setMessages, notify }) {
   return <div className="admin-message-page">
     <div className="admin-metrics admin-message-metrics"><Metric icon={Inbox} label="Inbox" value={records.filter((message) => message.folder === 'inbox').length} note="Customer enquiries" tone="green"/><Metric icon={Mail} label="Unread" value={unread} note="Need a response" tone="red"/><Metric icon={Star} label="Starred" value={records.filter((message) => message.starred && message.folder !== 'trash').length} note="Saved for follow-up" tone="gold"/><Metric icon={Send} label="Sent conversations" value={records.filter((message) => message.folder === 'sent').length} note="Replies recorded here" tone="blue"/></div>
     <section className="admin-panel admin-message-workspace">
-      <aside className="admin-message-folders"><a className="admin-primary admin-message-compose" href="mailto:vardhansingh38@gmail.com?subject=Sajawat%20Niketan%20customer%20enquiry"><Pencil size={16}/> New email</a><div className="admin-message-folder-list">{folderItems.map(({ id, label, icon: Icon, count }) => <button key={id} className={folder === id ? 'active' : ''} onClick={() => { setFolder(id); setSelectedId(null) }}><Icon size={17}/><span>{label}</span><b>{count}</b></button>)}</div><p className="admin-message-storage-note"><ShieldCheck size={14}/> Enquiries are saved in this browser.</p></aside>
-      <section className="admin-message-list-column"><div className="admin-message-list-tools"><label><Search size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email or message"/></label><button className="admin-icon-action" title="Refresh messages" aria-label="Refresh messages" onClick={() => setMessages(readJson('sajawat-admin-messages', []))}><RefreshCw size={16}/></button></div><div className="admin-message-list">{visible.map((message) => <article key={message.id} className={`admin-message-item${selected?.id === message.id ? ' selected' : ''}${message.isRead ? '' : ' unread'}`}><button className="admin-message-open" onClick={() => selectMessage(message)}><span className="admin-message-avatar">{initials(message.name || 'Customer')}</span><span className="admin-message-preview"><strong>{message.name || 'Customer'}</strong><b>{message.subject || 'Website enquiry'}</b><span>{previews(message).slice(0, 86) || 'No message text'}{previews(message).length > 86 ? '…' : ''}</span><small>{message.email || 'No email recorded'} · {dateLabel(message.createdAt)}</small></span></button><button className={`admin-message-star${message.starred ? ' active' : ''}`} aria-label={message.starred ? 'Remove star' : 'Star message'} onClick={() => update(message.id, { starred: !message.starred })}><Star size={17} fill={message.starred ? 'currentColor' : 'none'}/></button>{!message.isRead && <i className="admin-message-unread-dot"/>}</article>)}{!visible.length && <div className="admin-message-empty"><Inbox size={23}/><strong>{records.length ? 'No conversations in this view' : 'Your inbox is clear'}</strong><span>{records.length ? 'Try another folder or search term.' : 'Customer enquiries submitted through your website will appear here.'}</span></div>}</div><footer className="admin-message-list-footer">{visible.length} conversation{visible.length === 1 ? '' : 's'} · {folderItems.find((item) => item.id === folder)?.label}</footer></section>
+      <aside className="admin-message-folders"><a className="admin-primary admin-message-compose" href="mailto:vardhansingh38@gmail.com?subject=Sajawat%20Niketan%20customer%20enquiry"><Pencil size={16}/> New email</a><div className="admin-message-folder-list">{folderItems.map(({ id, label, icon: Icon, count }) => <button key={id} className={folder === id ? 'active' : ''} onClick={() => { setFolder(id); setSelectedId(null) }}><Icon size={17}/><span>{label}</span><b>{count}</b></button>)}</div><p className="admin-message-storage-note"><ShieldCheck size={14}/> Website enquiries are saved to the store inbox.</p></aside>
+      <section className="admin-message-list-column"><div className="admin-message-list-tools"><label><Search size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email or message"/></label><button className="admin-icon-action" title="Refresh messages" aria-label="Refresh messages" onClick={refreshMessages}><RefreshCw size={16}/></button></div><div className="admin-message-list">{visible.map((message) => <article key={message.id} className={`admin-message-item${selected?.id === message.id ? ' selected' : ''}${message.isRead ? '' : ' unread'}`}><button className="admin-message-open" onClick={() => selectMessage(message)}><span className="admin-message-avatar">{initials(message.name || 'Customer')}</span><span className="admin-message-preview"><strong>{message.name || 'Customer'}</strong><b>{message.subject || 'Website enquiry'}</b><span>{previews(message).slice(0, 86) || 'No message text'}{previews(message).length > 86 ? '…' : ''}</span><small>{message.email || 'No email recorded'} · {dateLabel(message.createdAt)}</small></span></button><button className={`admin-message-star${message.starred ? ' active' : ''}`} aria-label={message.starred ? 'Remove star' : 'Star message'} onClick={() => update(message.id, { starred: !message.starred })}><Star size={17} fill={message.starred ? 'currentColor' : 'none'}/></button>{!message.isRead && <i className="admin-message-unread-dot"/>}</article>)}{!visible.length && <div className="admin-message-empty"><Inbox size={23}/><strong>{records.length ? 'No conversations in this view' : 'Your inbox is clear'}</strong><span>{records.length ? 'Try another folder or search term.' : 'Customer enquiries submitted through your website will appear here.'}</span></div>}</div><footer className="admin-message-list-footer">{visible.length} conversation{visible.length === 1 ? '' : 's'} · {folderItems.find((item) => item.id === folder)?.label}</footer></section>
       <section className="admin-message-detail">{selected ? <><header className="admin-message-detail-head"><div><span className="admin-message-avatar">{initials(selected.name || 'Customer')}</span><div><h2>{selected.name || 'Customer'}</h2><a href={`mailto:${encodeURIComponent(selected.email || '')}`}>{selected.email || 'No email recorded'}</a><small>{dateLabel(selected.createdAt)}</small></div></div><div className="admin-message-actions"><button className={`admin-icon-action${selected.starred ? ' starred' : ''}`} title={selected.starred ? 'Unstar' : 'Star'} aria-label={selected.starred ? 'Unstar message' : 'Star message'} onClick={() => update(selected.id, { starred: !selected.starred })}><Star size={16} fill={selected.starred ? 'currentColor' : 'none'}/></button><button className="admin-icon-action" title={selected.isRead ? 'Mark unread' : 'Mark read'} aria-label={selected.isRead ? 'Mark unread' : 'Mark read'} onClick={() => update(selected.id, { isRead: !selected.isRead })}><Mail size={16}/></button>{selected.folder === 'trash' ? <button className="admin-icon-action" title="Restore to inbox" aria-label="Restore to inbox" onClick={() => update(selected.id, { folder: 'inbox' })}><Inbox size={16}/></button> : <button className="admin-icon-action" title="Archive" aria-label="Archive" onClick={() => update(selected.id, { folder: 'archived' })}><Archive size={16}/></button>}<button className="admin-icon-action danger" title={selected.folder === 'trash' ? 'Delete forever' : 'Move to trash'} aria-label={selected.folder === 'trash' ? 'Delete forever' : 'Move to trash'} onClick={() => selected.folder === 'trash' ? setMessages(records.filter((message) => message.id !== selected.id)) : update(selected.id, { folder: 'trash' })}><Trash2 size={16}/></button></div></header><div className="admin-message-body"><span className="admin-message-subject-label">CUSTOMER ENQUIRY</span><h3>{selected.subject || 'Website enquiry'}</h3><p>{selected.message || 'No message text was recorded.'}</p><div className="admin-message-customer-card"><span><Mail size={15}/><b>Email</b></span><a href={`mailto:${encodeURIComponent(selected.email || '')}`}>{selected.email || 'Not provided'}</a>{selected.phone && <span><Phone size={15}/><b>Phone</b>{selected.phone}</span>}</div>{selected.demo ? <p className="admin-message-reply-note">Sample enquiry for preview. No customer email will be sent.</p> : <a className="admin-primary admin-message-reply" href={`mailto:${encodeURIComponent(selected.email || '')}?subject=${encodeURIComponent(`Re: ${selected.subject || 'Website enquiry'}`)}`}><Mail size={16}/> Reply via email</a>}{!selected.demo && <p className="admin-message-reply-note">Your email app will open with the customer address. Replies are sent outside this admin demo.</p>}</div></> : <div className="admin-message-empty admin-message-detail-empty"><Mail size={25}/><strong>Select a conversation</strong><span>Choose an enquiry to see its full details and reply.</span></div>}</section>
     </section>
   </div>
@@ -486,7 +565,7 @@ function ReviewsManager({ reviews, products, query, setQuery, ratingFilter, setR
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   useEffect(() => { setPage(1) }, [query, ratingFilter, statusFilter, pageSize])
-  const prepared = reviews.map((review) => ({ ...review, status: review.status || 'Approved', product: products.find((product) => product.id === review._storageKey.replace('sajawat-reviews-', '')) }))
+  const prepared = reviews.map((review) => ({ ...review, status: review.status || 'Approved', product: products.find((product) => product.id === (review.productId || review._storageKey?.replace('sajawat-reviews-', ''))) }))
   const approved = prepared.filter((review) => review.status === 'Approved')
   const pending = prepared.filter((review) => review.status === 'Pending')
   const featured = prepared.filter((review) => review.featured && review.status === 'Approved')
@@ -499,7 +578,7 @@ function ReviewsManager({ reviews, products, query, setQuery, ratingFilter, setR
   const pageReviews = filtered.slice((page - 1) * pageSize, page * pageSize)
   useEffect(() => { setPage((current) => Math.min(current, pageCount)) }, [pageCount])
   const exportFiltered = () => {
-    const rows = [['Customer', 'Email', 'Product', 'Rating', 'Title', 'Review', 'Status', 'Featured', 'Date'], ...filtered.map((review) => [review.name, review.email, review.product?.name || review._storageKey.replace('sajawat-reviews-', ''), review.rating, review.title, review.body, review.status, review.featured ? 'Yes' : 'No', new Date(review.createdAt).toLocaleString('en-IN')])]
+    const rows = [['Customer', 'Email', 'Product', 'Rating', 'Title', 'Review', 'Status', 'Featured', 'Date'], ...filtered.map((review) => [review.name, review.email, review.product?.name || review.productId || review._storageKey?.replace('sajawat-reviews-', ''), review.rating, review.title, review.body, review.status, review.featured ? 'Yes' : 'No', new Date(review.createdAt).toLocaleString('en-IN')])]
     const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')
     const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); link.download = 'sajawat-reviews-filtered.csv'; link.click(); URL.revokeObjectURL(link.href)
   }
@@ -514,7 +593,7 @@ function ReviewsManager({ reviews, products, query, setQuery, ratingFilter, setR
 function ReviewDetailsDialog({ review, product, onClose, onUpdate }) {
   if (!review) return null
   const status = review.status || 'Approved'
-  return <div className="admin-modal-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="admin-modal admin-review-detail-modal" role="dialog" aria-modal="true" aria-labelledby="admin-review-detail-title"><header><div><span className="admin-eyebrow">CUSTOMER FEEDBACK</span><h2 id="admin-review-detail-title">{review.title || 'Product review'}</h2></div><button className="admin-icon-action" aria-label="Close review details" onClick={onClose}><X size={17}/></button></header><div className="admin-review-detail-meta"><span className="admin-customer-avatar">{initials(review.name || 'Customer')}</span><div><strong>{review.name || 'Customer'}</strong><small>{review.email || 'Email not recorded'}</small><small>{review.createdAt ? new Date(review.createdAt).toLocaleString('en-IN') : 'Date not recorded'}</small></div><span className={`admin-review-status ${status.toLowerCase()}`}><i/>{status}</span></div><div className="admin-review-detail-rating">{[1, 2, 3, 4, 5].map((star) => <Star key={star} size={18} fill={star <= Number(review.rating) ? 'currentColor' : 'none'}/>)}<strong>{Number(review.rating || 0).toFixed(1)} / 5</strong></div><p className="admin-review-detail-body">{review.body || 'No written review.'}</p>{product && <div className="admin-review-detail-product"><img src={product.image} alt=""/><span><small>REVIEWED PRODUCT</small><strong>{product.name}</strong><small>{product.category}</small></span></div>}<footer className="admin-modal-actions">{status !== 'Approved' && <button className="admin-primary" onClick={() => onUpdate(review, { status: 'Approved' })}><Check size={15}/> Approve review</button>}{status === 'Approved' && <button className="admin-secondary" onClick={() => onUpdate(review, { status: 'Pending', featured: false })}><Clock3 size={15}/> Hide review</button>}<button className="admin-secondary" onClick={onClose}>Close</button></footer></section></div>
+  return <div className="admin-modal-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="admin-modal admin-review-detail-modal" role="dialog" aria-modal="true" aria-labelledby="admin-review-detail-title"><header><div><span className="admin-eyebrow">CUSTOMER FEEDBACK</span><h2 id="admin-review-detail-title">{review.title || 'Product review'}</h2></div><button className="admin-icon-action" aria-label="Close review details" onClick={onClose}><X size={17}/></button></header><div className="admin-review-detail-meta"><span className="admin-customer-avatar">{initials(review.name || 'Customer')}</span><div><strong>{review.name || 'Customer'}</strong><small>{review.email || 'Email not recorded'}</small><small>{review.createdAt ? new Date(review.createdAt).toLocaleString('en-IN') : 'Date not recorded'}</small></div><span className={`admin-review-status ${status.toLowerCase()}`}><i/>{status}</span></div><div className="admin-review-detail-rating">{[1, 2, 3, 4, 5].map((star) => <Star key={star} size={18} fill={star <= Number(review.rating) ? 'currentColor' : 'none'}/>)}<strong>{Number(review.rating || 0).toFixed(1)} / 5</strong></div><p className="admin-review-detail-body">{review.body || 'No written review.'}</p>{review.photos?.length > 0 && <div className="admin-review-photo-grid" aria-label="Customer uploaded photos">{review.photos.map((photo, index) => <a key={photo.id || index} href={photo.url} target="_blank" rel="noreferrer"><img src={photo.url} alt={photo.alt || `Customer review photo ${index + 1}`}/></a>)}</div>}{product && <div className="admin-review-detail-product"><img src={product.image} alt=""/><span><small>REVIEWED PRODUCT</small><strong>{product.name}</strong><small>{product.category}</small></span></div>}<footer className="admin-modal-actions">{status !== 'Approved' && <button className="admin-primary" onClick={() => onUpdate(review, { status: 'Approved' })}><Check size={15}/> Approve review</button>}{status === 'Approved' && <button className="admin-secondary" onClick={() => onUpdate(review, { status: 'Pending', featured: false })}><Clock3 size={15}/> Hide review</button>}<button className="admin-secondary" onClick={onClose}>Close</button></footer></section></div>
 }
 function ShippingManager({ orders, customers, onUpdate, onView }) {
   const [query, setQuery] = useState('')
@@ -641,8 +720,25 @@ function ReturnPolicySettings({ settings, setSettings, saved, onSave, verificati
 }
 
 function ReturnRequestDialog({ order, customer, record, statuses, onClose, onSave, onViewOrder }) {
+  const [request, setRequest] = useState(order.returnRequest || null)
+  const [requestLoading, setRequestLoading] = useState(true)
+  const [requestError, setRequestError] = useState('')
   const [form, setForm] = useState({ status: normalizeReturnStatus(record.status || order.returnRequestStatus || 'Requested'), reason: record.reason || order.returnRequest?.reason || '', pickupDate: record.pickupDate || '', notes: record.notes || '' })
-  return <div className="admin-modal-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="admin-modal admin-return-dialog" role="dialog" aria-modal="true" aria-labelledby="return-dialog-title"><header><div><span className="admin-eyebrow">RETURN REQUEST · {order.id}</span><h2 id="return-dialog-title">Review collection</h2></div><button className="admin-icon-action" aria-label="Close return request" onClick={onClose}><X size={17}/></button></header><div className="admin-return-dialog-customer"><span className="admin-customer-avatar">{initials(customer.name)}</span><div><strong>{customer.name}</strong><CustomerContactLines customer={customer}/></div><button className="admin-secondary" onClick={onViewOrder}>View order</button></div><div className="admin-return-dialog-product">{order.items?.map((item, index) => <article key={`${item.id || item.name}-${index}`}>{item.image && <img src={item.image} alt=""/>}<div><strong>{item.name}</strong><small>Quantity {item.quantity} · {money(item.price)}</small></div></article>)}</div><div className="admin-return-dialog-meta"><span>Order date<strong>{new Date(order.createdAt).toLocaleDateString('en-IN')}</strong></span><span>Order total<strong>{money(order.total)}</strong></span><span>Return date<strong>{record.requestedAt ? new Date(record.requestedAt).toLocaleDateString('en-IN') : order.returnRequestedAt ? new Date(order.returnRequestedAt).toLocaleDateString('en-IN') : 'Not recorded'}</strong></span></div><label className="admin-field">Request reason<textarea rows="3" value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} placeholder="Reason was not included with this order request"/></label><div className="admin-form-row"><label className="admin-field">Request status<select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label><label className="admin-field">Pickup date<input type="date" value={form.pickupDate} onChange={(event) => setForm({ ...form, pickupDate: event.target.value })}/></label></div><label className="admin-field">Internal handling notes<textarea rows="3" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder="Inspection, pickup coordination or agreed resolution"/></label><footer className="admin-modal-actions"><button className="admin-secondary" onClick={onClose}>Cancel</button><button className="admin-primary" onClick={() => onSave(form)}><Check size={15}/> Save return update</button></footer></section></div>
+  useEffect(() => {
+    let active = true
+    setRequestLoading(true); setRequestError('')
+    api(`/admin/returns/${encodeURIComponent(order.id)}`).then(({ request: saved }) => {
+      if (!active) return
+      setRequest(saved)
+      setForm((current) => ({ ...current, reason: saved.reason || current.reason, status: normalizeReturnStatus(saved.status || current.status), pickupDate: saved.pickupDate ? String(saved.pickupDate).slice(0, 10) : current.pickupDate, notes: saved.notes || current.notes }))
+    }).catch((error) => { if (active) setRequestError(error.message || 'Could not load return details.') }).finally(() => { if (active) setRequestLoading(false) })
+    return () => { active = false }
+  }, [order.id])
+  const evidence = request?.evidence || []
+  const returnDate = request?.requestedAt || record.requestedAt || order.returnRequestedAt
+  return <div className="admin-modal-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="admin-modal admin-return-dialog" role="dialog" aria-modal="true" aria-labelledby="return-dialog-title"><header><div><span className="admin-eyebrow">RETURN REQUEST · {order.id}</span><h2 id="return-dialog-title">Review collection</h2></div><button className="admin-icon-action" aria-label="Close return request" onClick={onClose}><X size={17}/></button></header><div className="admin-return-dialog-customer"><span className="admin-customer-avatar">{initials(customer.name)}</span><div><strong>{customer.name}</strong><CustomerContactLines customer={customer}/></div><button className="admin-secondary" onClick={onViewOrder}>View order</button></div><div className="admin-return-dialog-product">{order.items?.map((item, index) => <article key={`${item.id || item.name}-${index}`}>{item.image && <img src={item.image} alt=""/>}<div><strong>{item.name}</strong><small>Quantity {item.quantity} · {money(item.price)}</small></div></article>)}</div><div className="admin-return-dialog-meta"><span>Order date<strong>{new Date(order.createdAt).toLocaleDateString('en-IN')}</strong></span><span>Order total<strong>{money(order.total)}</strong></span><span>Request date<strong>{returnDate ? new Date(returnDate).toLocaleDateString('en-IN') : 'Not recorded'}</strong></span></div>
+    <section className="admin-return-submission" aria-label="Customer return details"><h3>Customer return details</h3>{requestLoading && <p className="admin-return-loading">Loading submitted details…</p>}{requestError && <p className="admin-return-load-error" role="alert">{requestError}</p>}<div className="admin-return-submission-grid"><article><span>Return reason</span><strong>{request?.reason || form.reason || 'Not provided'}</strong></article><article><span>Affected product area</span><strong>{request?.affectedRegion || 'Not provided'}</strong></article><article className="wide"><span>Problem description</span><p>{request?.problemDescription || 'No problem description was saved with this request.'}</p></article></div><div className="admin-return-evidence"><div><strong>Photos and videos</strong><span>{evidence.length} file{evidence.length === 1 ? '' : 's'}</span></div>{evidence.length ? <div className="admin-return-evidence-grid">{evidence.map((file) => <a key={file.id} href={file.url} target="_blank" rel="noreferrer" aria-label={`Open evidence ${file.fileName}`}>{file.mimeType?.startsWith('video/') ? <video src={file.url} controls preload="metadata"/> : <img src={file.url} alt={file.altText || file.fileName || 'Customer return evidence'}/>}<small>{file.fileName || 'Uploaded evidence'}</small></a>)}</div> : !requestLoading && <p>No photo or video is attached.</p>}</div></section>
+    <label className="admin-field">Return reason<textarea rows="2" value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} placeholder="Return reason"/></label><div className="admin-form-row"><label className="admin-field">Request status<select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label><label className="admin-field">Pickup date<input type="date" value={form.pickupDate} onChange={(event) => setForm({ ...form, pickupDate: event.target.value })}/></label></div><label className="admin-field">Internal handling notes<textarea rows="3" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder="Inspection, pickup coordination or agreed resolution"/></label><footer className="admin-modal-actions"><button className="admin-secondary" onClick={onClose}>Cancel</button><button className="admin-primary" onClick={() => onSave(form)}><Check size={15}/> Save return update</button></footer></section></div>
 }
 function SettingsManager({ notify }) { const [settings, setSettings] = useState(() => readJson('sajawat-store-settings', { storeName: 'Sajawat Niketan', supportEmail: '', supportPhone: '', currency: 'INR' })); return <section className="admin-panel"><PanelIntro title="Store settings" text="Basic store information for this browser demo."/><div className="admin-content-form"><label className="admin-field">Store name<input value={settings.storeName} onChange={(e) => setSettings({ ...settings, storeName: e.target.value })}/></label><div className="admin-form-row"><label className="admin-field">Support email<input type="email" value={settings.supportEmail} onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })}/></label><label className="admin-field">Support phone<input value={settings.supportPhone} onChange={(e) => setSettings({ ...settings, supportPhone: e.target.value })}/></label></div><label className="admin-field">Currency<select value={settings.currency} onChange={(e) => setSettings({ ...settings, currency: e.target.value })}><option value="INR">Indian Rupee (INR)</option></select></label><button className="admin-primary" onClick={() => { localStorage.setItem('sajawat-store-settings', JSON.stringify(settings)); notify('Settings saved.') }}><Check size={16}/> Save settings</button></div></section> }
 

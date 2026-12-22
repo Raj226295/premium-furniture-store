@@ -7,6 +7,7 @@ import { useShop } from '../hooks/useShop'
 import { ProductCard } from '../components/product/ProductCard'
 import { furnitureFinishes, getProductFinishes, ProductRichText } from '../components/product/ProductRichText'
 import { NotFoundPage } from './NotFoundPage'
+import { api } from '../lib/api'
 
 const productTabs = ['Details', 'Dimensions']
 
@@ -210,7 +211,36 @@ function ProductReviews({ product }) {
   const [draft, setDraft] = useState({ name: '', email: '', rating: 0, title: '', body: '' })
   const [photos, setPhotos] = useState([])
   const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submissionNotice, setSubmissionNotice] = useState('')
   const photoUrls = useRef([])
+  useEffect(() => {
+    let active = true
+    const refreshReviews = async () => {
+      try {
+        const result = await api(`/products/${encodeURIComponent(product.id)}/reviews`)
+        if (active && Array.isArray(result.reviews)) setReviews(result.reviews)
+      } catch {
+        if (!active) return
+        try {
+          const saved = JSON.parse(window.localStorage.getItem(storageKey) || '[]')
+          setReviews(Array.isArray(saved) ? saved : [])
+        } catch { setReviews([]) }
+      }
+    }
+    const onStorage = (event) => { if (event.key === storageKey || event.key === null) refreshReviews() }
+    const onReviewUpdate = (event) => { if (event.detail?.storageKey === storageKey) refreshReviews() }
+    refreshReviews()
+    const timer = window.setInterval(refreshReviews, 5000)
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('sajawat:reviews-updated', onReviewUpdate)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('sajawat:reviews-updated', onReviewUpdate)
+    }
+  }, [storageKey, product.id])
   useEffect(() => {
     if (!formOpen) return undefined
     const previousOverflow = document.body.style.overflow
@@ -240,16 +270,30 @@ function ProductReviews({ product }) {
     setPhotos((current) => [...current, ...added])
     setFormError('')
   }
-  const submitReview = () => {
-    const nextReviews = [{ name: draft.name.trim(), email: draft.email.trim(), rating: Number(draft.rating), title: draft.title.trim(), body: draft.body.trim(), createdAt: Date.now(), status: 'Pending', featured: false }, ...reviews]
-    setReviews(nextReviews)
-    try { window.localStorage.setItem(storageKey, JSON.stringify(nextReviews)) } catch { /* Keep the submitted review visible for this visit. */ }
-    photos.forEach(({ preview }) => URL.revokeObjectURL(preview))
-    photoUrls.current = []
-    setPhotos([])
-    setDraft({ name: '', email: '', rating: 0, title: '', body: '' })
-    setStep(0)
-    setFormOpen(false)
+  const submitReview = async () => {
+    if (submitting) return
+    setSubmitting(true)
+    setFormError('')
+    try {
+      const uploadedPhotos = await Promise.all(photos.map(({ file }) => new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve({ name: file.name, data: reader.result })
+        reader.onerror = () => reject(new Error(`Could not read ${file.name}.`))
+        reader.readAsDataURL(file)
+      })))
+      await api(`/products/${encodeURIComponent(product.id)}/reviews`, { method: 'POST', body: { ...draft, rating: Number(draft.rating), photos: uploadedPhotos } })
+      photos.forEach(({ preview }) => URL.revokeObjectURL(preview))
+      photoUrls.current = []
+      setPhotos([])
+      setDraft({ name: '', email: '', rating: 0, title: '', body: '' })
+      setStep(0)
+      setFormOpen(false)
+      setFormError('')
+      setSubmissionNotice('Thanks for your review. Your photos and review will appear here after admin approval.')
+      window.setTimeout(() => setSubmissionNotice(''), 6000)
+    } catch (error) {
+      setFormError(error.message || 'Could not submit your review. Please try again.')
+    } finally { setSubmitting(false) }
   }
   const openReview = () => { setStep(0); setFormError(''); setFormOpen(true) }
   const requestCloseReview = () => setDiscardConfirm(true)
@@ -261,16 +305,17 @@ function ProductReviews({ product }) {
       <div className="product-rating-breakdown" aria-label="Review rating breakdown">{[5, 4, 3, 2, 1].map((rating) => { const count = approvedReviews.filter((review) => review.rating === rating).length; const percentage = approvedReviews.length ? Math.round((count / approvedReviews.length) * 100) : 0; return <div className="product-rating-row" key={rating}><span>{rating} <i>★</i></span><span className="product-rating-track"><i style={{ width: `${percentage}%` }}/></span><span>{percentage}%</span></div> })}</div>
       <button className="product-write-review" type="button" onClick={openReview}>Write a Review</button>
     </div>
+    {submissionNotice && <p className="review-submission-notice" role="status">{submissionNotice}</p>}
     {formOpen && <div className="review-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) requestCloseReview() }}><section className="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title"><div className="review-modal-top"><div className="review-modal-progress" aria-label={`Step ${step + 1} of 4`}>{[0, 1, 2, 3].map((item) => <i key={item} className={item <= step ? 'is-active' : ''}/>)}</div><button className="review-modal-close" type="button" aria-label="Close review form" onClick={requestCloseReview}><X size={22}/></button></div>
       {step === 0 && <div className="review-modal-step review-rating-step"><h2 id="review-modal-title">How would you rate this product?</h2><p>We’d love to hear how this piece fits into your home.</p><div className="review-product-preview"><img src={product.image} alt=""/><strong>{product.name}</strong></div><div className="review-star-picker" role="radiogroup" aria-label="Choose a rating">{[1, 2, 3, 4, 5].map((rating) => <button type="button" key={rating} role="radio" aria-checked={draft.rating === rating} aria-label={`${rating} ${rating === 1 ? 'star' : 'stars'}`} className={draft.rating >= rating ? 'is-selected' : ''} onClick={() => setDraftField('rating', rating)}>★</button>)}</div><div className="review-rating-hints"><span>Not great</span><span>Excellent</span></div></div>}
       {step === 1 && <div className="review-modal-step review-writing-step"><h2 id="review-modal-title">Tell us about {product.name}</h2><div className="review-star-picker compact" role="radiogroup" aria-label="Your rating">{[1, 2, 3, 4, 5].map((rating) => <button type="button" key={rating} role="radio" aria-checked={draft.rating === rating} aria-label={`${rating} stars`} className={draft.rating >= rating ? 'is-selected' : ''} onClick={() => setDraftField('rating', rating)}>★</button>)}</div><label>Review content <span>(Required)</span><textarea autoFocus maxLength={2000} rows={5} value={draft.body} onChange={(event) => setDraftField('body', event.target.value)} placeholder="Share what you liked, how it feels, or how it works in your space…"/><small className="review-character-count">{draft.body.length}/2000</small></label><label>Review title <span>(Required)</span><input maxLength={100} value={draft.title} onChange={(event) => setDraftField('title', event.target.value)} placeholder="Give your review a title"/></label><p className="review-privacy-note">Please keep your feedback kind and relevant to the product.</p></div>}
       {step === 2 && <div className="review-modal-step review-about-step"><h2 id="review-modal-title">About you</h2><label>Email address <span>(Required)</span><input autoFocus type="email" autoComplete="email" value={draft.email} onChange={(event) => setDraftField('email', event.target.value)} placeholder="Your email address"/></label><label>Display name <span>(Required)</span><input autoComplete="name" maxLength={60} value={draft.name} onChange={(event) => setDraftField('name', event.target.value)} placeholder="Name shown with your review"/></label></div>}
       {step === 3 && <div className="review-modal-step review-photo-step"><h2 id="review-modal-title">Share a picture</h2><label className="review-upload-zone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); acceptPhotos(event.dataTransfer.files) }}><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { acceptPhotos(event.target.files); event.target.value = '' }}/><Upload size={34}/><strong>Choose photos or drag and drop</strong><span>Up to 5 JPEG, PNG or WebP photos · 5 MB each</span></label>{photos.length > 0 && <div className="review-photo-previews">{photos.map((photo, index) => <div key={photo.preview}><img src={photo.preview} alt={`Review upload ${index + 1}`}/><button type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => removePhoto(index)}><X size={15}/></button></div>)}</div>}</div>}
-      {formError && <p className="review-form-error" role="alert">{formError}</p>}<footer className="review-modal-actions">{step > 0 ? <button type="button" className="review-back-button" onClick={() => { setFormError(''); setStep((current) => current - 1) }}><ArrowLeft size={17}/> Back</button> : <span/>}{step < 3 ? <button type="button" className="review-next-button" onClick={continueReview}>Next <ArrowRight size={17}/></button> : <button type="button" className="review-next-button" onClick={submitReview}>Submit Review <Check size={17}/></button>}</footer>
+      {formError && <p className="review-form-error" role="alert">{formError}</p>}<footer className="review-modal-actions">{step > 0 ? <button type="button" className="review-back-button" onClick={() => { setFormError(''); setStep((current) => current - 1) }}><ArrowLeft size={17}/> Back</button> : <span/>}{step < 3 ? <button type="button" className="review-next-button" onClick={continueReview}>Next <ArrowRight size={17}/></button> : <button type="button" className="review-next-button" disabled={submitting} onClick={submitReview}>{submitting ? 'Submitting…' : 'Submit Review'} {!submitting && <Check size={17}/>}</button>}</footer>
       {discardConfirm && <div className="review-discard-backdrop"><section className="review-discard-dialog" role="alertdialog" aria-modal="true" aria-labelledby="review-discard-title" aria-describedby="review-discard-description"><h3 id="review-discard-title">Discard your review?</h3><p id="review-discard-description">Your entered review information will be lost.</p><div><button type="button" className="review-keep-writing" onClick={() => setDiscardConfirm(false)}>Keep Writing</button><button type="button" className="review-discard-button" onClick={discardReview}>Discard</button></div></section></div>}
     </section></div>}
     <div className="product-review-tools"><label>Filter reviews<select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All ratings</option>{[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} stars</option>)}</select></label><label>Sort reviews<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Most recent</option><option value="highest">Highest rated</option><option value="lowest">Lowest rated</option></select></label></div>
-    {visibleReviews.length ? <div className="product-review-list">{visibleReviews.map((review, index) => <article className="product-review-card" key={`${review.createdAt}-${index}`}><div className="product-review-card-head"><span className="product-review-avatar">{review.name.trim().slice(0, 1).toUpperCase()}</span><div><strong>{review.name}</strong><small>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(review.createdAt))}</small></div><span className="product-review-card-stars">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span></div><h3>{review.title}</h3><p>{review.body}</p></article>)}</div> : <div className="product-reviews-empty"><span className="product-review-stars">☆☆☆☆☆</span><strong>{reviews.length ? 'No reviews match this filter.' : `No written reviews yet for ${product.name}.`}</strong><p>{reviews.length ? 'Choose another rating or view all reviews.' : 'Be the first to share your experience with this piece.'}</p></div>}
+    {visibleReviews.length ? <div className="product-review-list">{visibleReviews.map((review, index) => <article className="product-review-card" key={`${review.id || review.createdAt}-${index}`}><div className="product-review-card-head"><span className="product-review-avatar">{review.name.trim().slice(0, 1).toUpperCase()}</span><div><strong>{review.name}</strong><small>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(review.createdAt))}</small></div><span className="product-review-card-stars">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span></div><h3>{review.title}</h3><p>{review.body}</p>{review.photos?.length > 0 && <div className="product-review-photos" aria-label="Customer review photos">{review.photos.map((photo, photoIndex) => <a key={photo.id || photoIndex} href={photo.url} target="_blank" rel="noreferrer"><img src={photo.url} alt={photo.alt || `Customer review photo ${photoIndex + 1}`} loading="lazy"/></a>)}</div>}</article>)}</div> : <div className="product-reviews-empty"><span className="product-review-stars">☆☆☆☆☆</span><strong>{reviews.length ? 'No reviews match this filter.' : `No written reviews yet for ${product.name}.`}</strong><p>{reviews.length ? 'Choose another rating or view all reviews.' : 'Be the first to share your experience with this piece.'}</p></div>}
   </section>
 }
 

@@ -19,6 +19,7 @@ import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { OrdersPage } from './pages/OrdersPage'
+import { ReturnRequestPage } from './pages/ReturnRequestPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AdminPage } from './pages/AdminPage'
 import './App.css'
@@ -45,6 +46,7 @@ export default function App() {
     <Route path="register" element={<RegisterPage />} />
     <Route path="profile" element={<ProfilePage />} />
     <Route path="orders" element={<OrdersPage />} />
+    <Route path="orders/:number/return" element={<ReturnRequestPage />} />
     <Route path="*" element={<NotFoundPage />} />
   </Route></Routes></BrowserRouter></ShopProvider>
 }

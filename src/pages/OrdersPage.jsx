@@ -6,20 +6,20 @@ import { readOrders } from '../data/orderHistory'
 import { formatPrice } from '../data/products'
 import { ProfilePage } from './ProfilePage'
 import { HomePage } from './HomePage'
+import { api } from '../lib/api'
 import './OrdersPage.css'
 
 const dateLabel = (date) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
 const formatTotal = (items) => items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
 
 function orderProgress(order) {
-  const days = Math.max(0, Math.floor((Date.now() - order.createdAt) / 86_400_000))
-  const current = Math.min(3, days)
   const steps = [
     { label: 'Order placed', Icon: Check, at: order.createdAt },
     { label: 'Packed', Icon: PackageCheck, at: order.createdAt + 86_400_000 },
     { label: 'Shipped', Icon: Truck, at: order.createdAt + 2 * 86_400_000 },
     { label: 'Delivered', Icon: CircleCheck, at: order.createdAt + 4 * 86_400_000 },
   ]
+  const current = ({ 'order placed': 0, packed: 1, shipped: 2, delivered: 3 })[String(order.status || '').trim().toLowerCase()] ?? 0
   return { current, steps }
 }
 
@@ -28,13 +28,39 @@ export function OrdersPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const dialog = useRef(null)
-  const [orders] = useState(() => readOrders(profile))
+  const [orders, setOrders] = useState(() => readOrders(profile))
   const [query, setQuery] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
   const [sort, setSort] = useState('newest')
   const [selectedId, setSelectedId] = useState(() => location.state?.orderId || null)
   const selected = orders.find((order) => order.id === selectedId)
   const close = () => navigate(profile ? '/profile' : '/', { replace: true })
+  const [actionNotice, setActionNotice] = useState('')
+  const [actionBusy, setActionBusy] = useState(false)
+
+  useEffect(() => {
+    if (!profile?.email) return
+    let active = true
+    const refresh = async () => {
+      try { const result = await api(`/orders/mine?email=${encodeURIComponent(profile.email)}`); if (active) setOrders(result.orders) } catch { /* Keep local orders visible if the API is offline. */ }
+    }
+    refresh()
+    const timer = setInterval(refresh, 5000)
+    return () => { active = false; clearInterval(timer) }
+  }, [profile?.email])
+
+  useEffect(() => {
+    const localOrder = readOrders(profile).find((order) => order.id === selectedId)
+    const email = localOrder?.customer?.email || profile?.email
+    if (!selectedId || !email) return
+    let active = true
+    const refresh = () => api(`/orders/lookup?number=${encodeURIComponent(selectedId)}&email=${encodeURIComponent(email)}`)
+      .then(({ order }) => { if (active) setOrders((current) => current.map((item) => item.id === order.id ? { ...item, ...order } : item)) })
+      .catch(() => {})
+    refresh()
+    const timer = setInterval(refresh, 3000)
+    return () => { active = false; clearInterval(timer) }
+  }, [profile, selectedId])
 
   useEffect(() => {
     const element = dialog.current
@@ -90,9 +116,17 @@ export function OrdersPage() {
                 })()}
               </section>
               <div className="orders-actions">
+                {!['packed','shipped','delivered','cancelled'].includes(String(selected.status || '').trim().toLowerCase()) && <button type="button" disabled={actionBusy} onClick={async () => {
+                  if (!window.confirm('Cancel this order? Your order history will remain available.')) return
+                  setActionBusy(true); setActionNotice('')
+                  try { await api(`/orders/${encodeURIComponent(selected.id)}/cancel`, { method: 'POST', body: {} }); setOrders((current) => current.map((item) => item.id === selected.id ? { ...item, status: 'Cancelled' } : item)); setActionNotice('Order cancelled.') }
+                  catch (error) { setActionNotice(error.message) } finally { setActionBusy(false) }
+                }}>Cancel order</button>}
+                {String(selected.status || '').trim().toLowerCase() === 'delivered' && <Link to={`/orders/${encodeURIComponent(selected.id)}/return`}>Return order</Link>}
                 <Link to="/contact"><ShieldCheck size={18} /> Contact support</Link>
                 <Link to={`/product/${selected.items[0].id}?review=1`}><Star size={18} /> Write a review</Link>
               </div>
+              {actionNotice && <p role="status">{actionNotice}</p>}
             </div>
             <aside className="orders-panel orders-price-panel"><h2>Price details</h2>
               <div><span>Payment method</span><strong>{selected.paymentMethod || 'UPI'}</strong></div>

@@ -7,6 +7,7 @@ import { FormField } from '../components/common/FormField'
 import { EmptyState } from '../components/common/EmptyState'
 import { PaymentDetails } from '../components/forms/PaymentDetails'
 import { saveOrder } from '../data/orderHistory'
+import { api } from '../lib/api'
 
 const formatAddress = ({ street, landmark, city, postalCode, state }) => [street, landmark && `Near ${landmark}`, [city, postalCode].filter(Boolean).join(' - '), state].filter(Boolean).join(', ')
 const guestAddressKey = 'sajawat-guest-addresses'
@@ -90,7 +91,7 @@ export function CheckoutPage() {
       <div className="checkout-back-row"><button type="button" aria-label={location.state?.backLabel || 'Back to bag'} title={location.state?.backLabel || 'Back to bag'} onClick={() => navigate(location.state?.backTo || '/cart')}><ArrowLeft size={19}/></button></div>
       <header className="checkout-page-heading"><LockKeyhole /><h1>Checkout</h1></header>
       <div className="checkout-page-grid">
-        <form className="checkout-form checkout-form-card" onSubmit={(event) => { event.preventDefault(); const formData = new FormData(event.currentTarget); const address = savedAddresses.find((entry) => entry.id === addressType); const order = saveOrder(profile, items, payableTotal, { deliveryFee, handlingFee }, payment, { customer: { name: String(formData.get('customerName') || '').trim(), phone: String(formData.get('customerPhone') || '').trim(), email: String(formData.get('customerEmail') || '').trim() }, deliveryAddress: address?.address || (address ? formatAddress(address) : ''), deliveryPreference: delivery }); setPlacedOrder(order); setOrderNumber(order?.id || ''); setComplete(true); if (order && !buyNowItem) clearCart() }}>
+        <form className="checkout-form checkout-form-card" onSubmit={async (event) => { event.preventDefault(); const formData = new FormData(event.currentTarget); const address = savedAddresses.find((entry) => entry.id === addressType); const order = saveOrder(profile, items, payableTotal, { deliveryFee, handlingFee }, payment, { customer: { name: String(formData.get('customerName') || '').trim(), phone: String(formData.get('customerPhone') || '').trim(), email: String(formData.get('customerEmail') || '').trim() }, deliveryAddress: address?.address || (address ? formatAddress(address) : ''), deliveryPreference: delivery }); if (!order) return; try { await api('/orders', { method: 'POST', body: { ...order, subtotal, deliveryFee, handlingFee } }) } catch (error) { window.alert(`Order could not be saved to the database: ${error.message}`); return } setPlacedOrder(order); setOrderNumber(order.id); setComplete(true); if (!buyNowItem) clearCart() }}>
           <section className="checkout-block">
             <h2><span><UserRound /></span> Contact Details</h2>
             <div className="form-row"><FormField name="customerName" label="Full name" placeholder="Full name" required autoComplete="name" defaultValue={profile?.name || ''} /><FormField name="customerPhone" label="Mobile number" placeholder="Mobile number" type="tel" required autoComplete="tel" defaultValue={profile?.phone || ''} /></div>

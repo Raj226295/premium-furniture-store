@@ -39,9 +39,14 @@ export function getCollectionBanner(name, content = readSiteContent()) {
 }
 
 export function bannerImageStyle(banner) {
+  const presetPosition = banner.position || 'center'
+  const horizontalPosition = Number.isFinite(Number(banner.positionX)) && banner.positionX !== ''
+    ? `${Number(banner.positionX)}%`
+    : presetPosition
+  const verticalPosition = presetPosition.includes('top') ? 'top' : presetPosition.includes('bottom') ? 'bottom' : 'center'
   return {
     objectFit: banner.fit || 'cover',
-    objectPosition: banner.position || 'center',
+    objectPosition: banner.positionX === undefined ? presetPosition : `${horizontalPosition} ${verticalPosition}`,
     scale: (banner.zoom || 100) / 100,
   }
 }

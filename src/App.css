@@ -634,6 +634,8 @@ button.gallery-thumb{cursor:pointer}
 .product-review-form .review-submit{justify-self:start;min-width:190px}
 .product-review-list{display:grid;gap:12px;padding:0 30px 28px}
 .product-review-card{padding:19px 21px;border:1px solid #e4e9e2;border-radius:12px;background:#fff}
+.product-review-photos{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}.product-review-photos a{display:block;width:88px;height:88px;overflow:hidden;border:1px solid #e4e9e2;border-radius:10px;background:#f6f4ed}.product-review-photos img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s ease}.product-review-photos a:hover img{transform:scale(1.05)}
+.review-submission-notice{margin:14px 30px 0;padding:12px 15px;border:1px solid #dce8d8;border-radius:10px;background:#f1f6ee;color:#315d3d;font-size:13px;line-height:1.5}
 .product-review-card-head{display:flex;align-items:center;gap:11px}
 .product-review-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#e6eee6;color:#31563e;font-size:15px;font-weight:700}
 .product-review-card-head>div{display:grid;gap:3px}
@@ -874,6 +876,8 @@ button.gallery-thumb{cursor:pointer}
 .support-form .form-field input,.support-form .form-field textarea{padding:15px 16px;border-color:#dcddd6;border-radius:4px;background:#fff;font:400 14px/1.5 'Montserrat',sans-serif}
 .support-form .form-field input{min-height:54px}
 .support-form .form-field textarea{min-height:150px;resize:vertical}
+.support-form-error{margin:-5px 0 14px;color:#a33c2d;font-size:13px;line-height:1.5}
+.support-send-button:disabled{opacity:.65;cursor:wait}
 .support-send-button{min-height:52px;display:flex;align-items:center;justify-content:center;gap:12px;margin:22px auto 0;padding:0 32px;border:1px solid transparent;border-radius:4px;background:#bd927d;color:#fff;font:500 13px/1 'Montserrat',sans-serif;letter-spacing:.04em;cursor:pointer;transition:background .2s,transform .2s}
 .support-send-button:hover{background:#a97b67;transform:translateY(-2px)}
 .support-form-success{width:min(100%,880px);min-height:280px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;background:#fff;border-radius:12px;text-align:center;box-shadow:0 8px 23px rgba(39,49,42,.06)}

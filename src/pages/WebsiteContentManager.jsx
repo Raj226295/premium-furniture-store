@@ -14,6 +14,7 @@ const positions = [
   ['left center', 'Left'], ['center', 'Centre'], ['right center', 'Right'],
   ['left bottom', 'Bottom left'], ['center bottom', 'Bottom centre'], ['right bottom', 'Bottom right'],
 ]
+const horizontalPositionFor = (position = 'center') => position.includes('left') ? 0 : position.includes('right') ? 100 : 50
 
 export function WebsiteContentManager({ notify }) {
   const [content, setContent] = useState(readSiteContent)
@@ -91,7 +92,8 @@ export function WebsiteContentManager({ notify }) {
           <small>PNG, JPG or WebP, up to 8 MB.</small>
           <div className="website-image-controls">
             <label className="admin-field">Image fit<select value={banner.fit || 'cover'} onChange={(event) => change('fit', event.target.value)}><option value="cover">Fill and crop</option><option value="contain">Show full image</option></select></label>
-            <label className="admin-field">Image position<select value={banner.position || 'center'} onChange={(event) => change('position', event.target.value)}>{positions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className="admin-field">Image position<select value={banner.position || 'center'} onChange={(event) => { change('position', event.target.value); change('positionX', undefined) }}>{positions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className="admin-field website-image-horizontal">Move image left / right · {banner.positionX ?? horizontalPositionFor(banner.position || 'center')}%<input aria-label="Move image left or right" type="range" min="0" max="100" step="1" value={banner.positionX ?? horizontalPositionFor(banner.position || 'center')} onChange={(event) => change('positionX', Number(event.target.value))}/><span><span>Left</span><span>Right</span></span></label>
             <label className="admin-field">Image zoom · {banner.zoom || 100}%<input type="range" min="100" max="180" step="5" value={banner.zoom || 100} onChange={(event) => change('zoom', Number(event.target.value))}/></label>
             {group === 1 && <label className="admin-field">Collection card size<select value={banner.cardSize || 'auto'} onChange={(event) => change('cardSize', event.target.value)}><option value="auto">Automatic</option><option value="large">Large</option><option value="standard">Standard</option><option value="wide">Wide</option></select></label>}
           </div>
