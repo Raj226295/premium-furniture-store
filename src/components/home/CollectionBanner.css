@@ -153,10 +153,12 @@
     inset: 0;
     background: linear-gradient(90deg, #eee8ddfa 0%, #eee8dde8 45%, #eee8dd40 100%);
   }
-  .collection-banner-copy { z-index: 1; width: 85%; padding-left: 34px; padding-right: 8px; }
-  .collection-banner-arrow { width: 28px; height: 28px; }
-  .collection-banner-prev { left: 2px; }
-  .collection-banner-next { right: 2px; }
+  .collection-banner-copy { z-index: 1; width: 100%; box-sizing: border-box; padding-left: 52px; padding-right: 52px; }
+  .collection-banner-arrow { z-index: 3; width: 32px; height: 32px; touch-action: manipulation; }
+  .collection-banner-arrow::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+  .collection-banner-arrow svg { pointer-events: none; }
+  .collection-banner-prev { left: 12px; }
+  .collection-banner-next { right: 12px; }
   .collection-banner-frame { inset: 8px; }
 }
 
