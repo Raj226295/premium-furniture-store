@@ -28,3 +28,8 @@ This project has no backend. It does not create accounts or orders, send message
 - `src/data/` — demo catalog and category content.
 - `src/pages/` — storefront, account, support, cart, and checkout routes.
 - `src/App.css` and `src/index.css` — responsive design system and Tailwind entry point.
+## SEO build output
+
+Set `VITE_SITE_URL` in `.env` to the public site origin before running `npm run build`, for example `https://your-domain.example`. The build generates route-specific metadata, canonical URLs, `sitemap.xml`, and `robots.txt` in `dist`. Without this setting, the sitemap and canonical URLs are omitted.
+
+The generated product pages use the catalog available at build time. Rebuild when the catalog changes. The page content still renders in React, so crawlers that do not run JavaScript receive metadata and the application shell.

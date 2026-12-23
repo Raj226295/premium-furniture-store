@@ -9,6 +9,7 @@ import { useScrollReveal } from '../../hooks/useScrollReveal'
 import { FloatingSupport } from './FloatingSupport'
 import { MobileBottomNav } from './MobileBottomNav'
 import { AnnouncementTicker } from './AnnouncementTicker'
+import { SeoMetadata } from '../common/SeoMetadata'
 
 const navItems = [['Home', '/'], ['Collections', '/shop'], ['Our Story', '/about'], ['Support', '/help']]
 
@@ -42,6 +43,7 @@ export function StoreLayout() {
     setMenuOpen(false)
   }
   return <div className={`storefront${menuOpen ? ' has-menu-open' : ''}`} ref={revealRef}>
+    <SeoMetadata />
     <ButtonRipple />
     <AnnouncementTicker />
     <header className={`site-header ${location.pathname === '/' ? 'site-header-over-hero' : ''}`} onKeyDown={(event) => {

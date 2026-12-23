@@ -29,6 +29,11 @@ export function ProfilePage() {
   const [panel, setPanel] = useState(null)
   if (!profile) return <Navigate to="/login" replace />
 
+  const displayName = (typeof profile.name === 'string' && profile.name.trim()) ||
+    (typeof profile.displayName === 'string' && profile.displayName.trim()) ||
+    (typeof profile.email === 'string' && profile.email.split('@')[0]) || 'Customer'
+  const contactLabel = [profile.email, profile.phone].find((value) => typeof value === 'string' && value.trim()) || ''
+
   const saveProfile = (event) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -41,8 +46,8 @@ export function ProfilePage() {
     <div className="profile-container">
       <h1>Profile</h1>
       <div className="profile-identity">
-        <div className="profile-avatar" aria-hidden="true">{profile.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div>
-        <div className="profile-identity-copy"><h2>{profile.name}</h2><p>{profile.email || profile.phone}</p></div>
+        <div className="profile-avatar" aria-hidden="true">{displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div>
+        <div className="profile-identity-copy"><h2>{displayName}</h2>{contactLabel && <p>{contactLabel}</p>}</div>
         <button type="button" className="profile-edit" onClick={() => setPanel('edit')}><Pencil size={16} /> Edit profile</button>
       </div>
       <div className="profile-shortcuts">{shortcuts.map(({ label, Icon, to }) => <Link key={label} to={to}>
@@ -57,7 +62,7 @@ export function ProfilePage() {
     </div>
     {panel === 'edit' && <ProfileDialog title="Edit profile" onClose={() => setPanel(null)}>
       <form className="profile-form" onSubmit={saveProfile}>
-        <label>Name<input name="name" defaultValue={profile.name} required /></label>
+        <label>Name<input name="name" defaultValue={displayName} required /></label>
         <label>Email<input name="email" type="email" defaultValue={profile.email} /></label>
         <label>Mobile number<input name="phone" type="tel" defaultValue={profile.phone} /></label>
         <button type="submit">Save changes</button>
